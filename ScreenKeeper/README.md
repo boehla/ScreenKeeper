@@ -220,7 +220,9 @@ Alle Zeichnungen bleiben einzelne Objekte und lassen sich jederzeit auswählen, 
   6–400 px); der Knopf zeigt dann z. B. „Auto (31 px)“. Feste Größen kommen aus der Liste oder aus dem Eingabefeld oben
   im Menü (6–400 px, auch Kommazahlen, Enter übernimmt). **Ausrichtung:** 3×3-Raster – horizontal die
   Zeilenausrichtung, vertikal die Lage des Texts im Feld. Ein einfacher Klick ergibt wie bisher freien Text, der mit
-  dem Inhalt wächst (feste Schriftgröße, nur horizontale Ausrichtung).
+  dem Inhalt wächst (feste Schriftgröße, nur horizontale Ausrichtung). Freier Text hat keine Anfasser – man
+  verschiebt ihn nur, der Rahmen folgt immer dem Text; die Größe ändert man im Schriftgröße-Menü, die Umbruchbreite
+  über den Wechsel-Knopf zur Textbox. Ein Wort, das breiter ist als die Umbruchbreite, wird umbrochen, nie abgeschnitten.
 - **Ausgewähltes Objekt:** Entf löscht, Strg+D dupliziert. Farbe, Strichstärke usw. aus der
   Werkzeugleiste wirken auf das ausgewählte Objekt (rückgängig machbar).
 - **Esc in Stufen:** Verschieben der Ansicht bzw. laufenden Vorgang abbrechen → Textmarkierung

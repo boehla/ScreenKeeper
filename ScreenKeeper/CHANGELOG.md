@@ -10,6 +10,15 @@
   Ein **Wechsel-Knopf** in den Text-Optionen wandelt den ausgewählten bzw. gerade bearbeiteten Text optisch neutral in
   den anderen Modus um (ein Rückgängig-Schritt). Die Schriftgrößen werden getrennt gemerkt (`defaultFontSize` bzw.
   `defaultTextBoxFontSize`/`defaultTextBoxAutoFontSize`; alte Einstellungen werden übernommen).
+- **Freier Text ohne Größen-Anfasser:** Ein Text mit fixer Schriftgröße (ohne `height`) hat weder ausgewählt (auch
+  nach Esc) noch beim Bearbeiten Anfasser oder Größe-Zeiger; er lässt sich nur verschieben, der Auswahlrahmen folgt
+  immer dem Text. Bis 0.16 änderten die Seiten die Umbruchbreite und Ecken/oben/unten die Schriftgröße. Schriftgröße
+  jetzt über das Menü, die Umbruchbreite beim Aufziehen bzw. nachträglich über den Wechsel zur Textbox. Felder behalten
+  alle Anfasser.
+- **Behoben:** Ein Wort, das breiter ist als die Umbruchbreite eines freien Texts, wurde in Anzeige und Export mit
+  „…“ gekürzt (WPF kürzt `FormattedText` standardmäßig), im Eingabefeld dagegen ganz gezeigt. Jetzt wird es überall
+  innerhalb des Worts umbrochen – gleiche Zeilen beim Zeichnen, Exportieren und Bearbeiten, die Höhe wächst mit. In
+  festen Feldern gilt derselbe Umbruch (statt „…“); was nicht ins Feld passt, wird wie bisher abgeschnitten.
 - **Werkzeug-Gruppen:** Die Leiste zeigt statt 15 nur noch 9 Werkzeug-Knöpfe: Bereich · Auswahl · Formen
   (Rechteck, Ellipse) · Striche (Pfeil, Linie, Freihand) · Textmarker · Text (Fixe Schriftgröße, Fixe Textbox) ·
   Unkenntlich (Verpixeln, Weichzeichnen) · Stempel (Nummern-Stempel, Virtuelle Maus) · Text auswählen. Knöpfe mit

@@ -79,17 +79,20 @@ public class AnnotationEditingTests {
     }
 
     [Fact]
-    public void Resize_Text_SidesSetWrapWidth_CornersScaleFont() {
-        TextAnnotation text = new TextAnnotation { X = 10, Y = 10, FontSize = 20, Text = "abc" };
-        // FakeMeasure: 50 × 20; rechte Kante (60) auf 90 ziehen
-        TextAnnotation wider = (TextAnnotation)AnnotationEditing.Resized(text, ObjectHandle.Right, new PixelPoint(60, 15), new PixelPoint(90, 15), false, measure);
-        Assert.Equal(80 - 2 * (int)ScreenKeeper.Services.TextLayout.GetPadding(20), wider.Width);
-        Assert.Equal(20, wider.FontSize);
-        // Ecke rechts unten: Höhe 20 → 40 verdoppelt die Schrift
-        TextAnnotation larger = (TextAnnotation)AnnotationEditing.Resized(text, ObjectHandle.BottomRight, new PixelPoint(60, 30), new PixelPoint(80, 50), false, measure);
-        Assert.Equal(40, larger.FontSize);
-        Assert.Equal(10, larger.X);
-        Assert.Equal(10, larger.Y);
+    public void Resize_FreeText_HasNoHandles_ResizeChangesNothing() {
+        // bis 0.16: Seiten = Umbruchbreite, Ecken = Schriftgröße; ab 0.17 hat freier Text keine Anfasser
+        foreach(int? wrap in new int?[] { null, 81 }) {
+            TextAnnotation text = new TextAnnotation { X = 10, Y = 10, FontSize = 20, Text = "abc", Width = wrap };
+            Assert.Empty(AnnotationEditing.GetHandles(text));
+            // FakeMeasure: 50 × 20; weder rechte Kante noch Ecke treffen einen Anfasser
+            Assert.Equal(ObjectHandle.None, AnnotationEditing.HitHandle(text, 60, 20, 3, measure));
+            Assert.Equal(ObjectHandle.None, AnnotationEditing.HitHandle(text, 60, 30, 3, measure));
+            // wird trotzdem ein Anfasser übergeben, bleibt alles, wie es war
+            TextAnnotation wider = (TextAnnotation)AnnotationEditing.Resized(text, ObjectHandle.Right, new PixelPoint(60, 15), new PixelPoint(90, 15), false, measure);
+            TextAnnotation larger = (TextAnnotation)AnnotationEditing.Resized(text, ObjectHandle.BottomRight, new PixelPoint(60, 30), new PixelPoint(80, 50), false, measure);
+            Assert.Equal(text.ToJson(), wider.ToJson());
+            Assert.Equal(text.ToJson(), larger.ToJson());
+        }
     }
 
     [Fact]
@@ -99,6 +102,8 @@ public class AnnotationEditingTests {
         Assert.Equal(new[] { ObjectHandle.Start, ObjectHandle.End }, AnnotationEditing.GetHandles(new ArrowAnnotation()));
         Assert.Equal(4, AnnotationEditing.GetHandles(new NumberStampAnnotation()).Count);
         Assert.Empty(AnnotationEditing.GetHandles(new CursorAnnotation()));
+        Assert.Empty(AnnotationEditing.GetHandles(new TextAnnotation { Width = 100 }));
+        Assert.Equal(8, AnnotationEditing.GetHandles(new TextAnnotation { Width = 100, Height = 40 }).Count);
 
         RectangleAnnotation rectangle = new RectangleAnnotation { Rect = new PixelRect(10, 20, 30, 40) };
         Assert.Equal(new Point(40, 60), AnnotationEditing.GetHandlePoint(rectangle, ObjectHandle.BottomRight, measure));

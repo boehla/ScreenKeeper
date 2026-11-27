@@ -39,7 +39,8 @@ public sealed class TextTool : TextToolBase {
 
     /// <summary>
     /// Freier Text mit Umbruchbreite: das Textfeld (inklusive Innenabstand) ist so breit wie der Rahmen, mindestens aber
-    /// eine Schriftgröße (wie beim seitlichen Ziehen an den Anfassern).
+    /// eine Schriftgröße. Nachträglich hat freier Text keine Anfasser (ab 0.17); die Umbruchbreite ändert man über den
+    /// Wechsel zur Textbox.
     /// </summary>
     public override TextAnnotation CreateFromDrag(PixelRect box) {
         TextAnnotation text = CreateBase(Editor.Options.FontSize);

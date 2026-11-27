@@ -28,8 +28,7 @@ public enum ObjectHandle {
 /// Verschieben und Größe ändern liefern immer eine neue Kopie (das Original bleibt unverändert, für Rückgängig).
 /// </summary>
 public static class AnnotationEditing {
-    /// <summary>Kleinste Schriftgröße bzw. Stempelgröße beim Größe-Ändern.</summary>
-    public const double MinFontSize = 6;
+    /// <summary>Kleinste Stempelgröße beim Größe-Ändern.</summary>
     public const double MinStampSize = 8;
 
     /// <summary>Für „Größe ändern“ unbegrenzte Fläche (Objekte dürfen außerhalb des Bereichs liegen).</summary>
@@ -63,10 +62,14 @@ public static class AnnotationEditing {
     }
 
     /// <summary>
-    /// Welche Anfasser das Objekt hat (Zeiger: keine, nur verschieben).
+    /// Welche Anfasser das Objekt hat (Zeiger und freier Text: keine, nur verschieben). Freier Text (ab 0.17,
+    /// „Fixe Schriftgröße“) folgt immer seinem Inhalt; die Schriftgröße ändert man über die Optionen, die Umbruchbreite
+    /// über den Wechsel zur Textbox.
     /// </summary>
     public static IReadOnlyList<ObjectHandle> GetHandles(Annotation annotation) {
         switch(annotation) {
+            case TextAnnotation text when !TextLayout.IsField(text):
+                return Array.Empty<ObjectHandle>();
             case LineAnnotation:
             case ArrowAnnotation:
                 return lineHandles;
@@ -167,8 +170,8 @@ public static class AnnotationEditing {
     /// <summary>
     /// Kopie mit geänderter Größe: Anfasser <paramref name="handle"/> wurde bei Pixel <paramref name="down"/> gegriffen und
     /// steht jetzt bei <paramref name="pointer"/>. Rechteck-artige Objekte: Rahmen wie beim Bereich (klappt um);
-    /// Freihand: Punkte werden skaliert; festes Textfeld: wie ein Rechteck (Schriftgröße bleibt); freier Text: seitliche
-    /// Anfasser ändern die Umbruchbreite, die übrigen die Schriftgröße;
+    /// Freihand: Punkte werden skaliert; festes Textfeld: wie ein Rechteck (Schriftgröße bleibt); freier Text: hat keine
+    /// Anfasser (ab 0.17), die Kopie bleibt unverändert;
     /// Stempel: Durchmesser um den Mittelpunkt; Linie/Pfeil: Endpunkt (mit <paramref name="shift"/> im 45°-Raster).
     /// </summary>
     public static Annotation Resized(Annotation original, ObjectHandle handle, PixelPoint down, PixelPoint pointer, bool shift, IAnnotationMeasure measure) {
@@ -188,7 +191,7 @@ public static class AnnotationEditing {
             }
             case LineAnnotation line: line.Points = moveEndpoint(line.Points, handle, down, pointer, shift); break;
             case ArrowAnnotation arrow: arrow.Points = moveEndpoint(arrow.Points, handle, down, pointer, shift); break;
-            case TextAnnotation text: resizeText(text, (TextAnnotation)original, handle, down, pointer, measure); break;
+            case TextAnnotation text: resizeText(text, (TextAnnotation)original, handle, down, pointer); break;
             case NumberStampAnnotation stamp: resizeStamp(stamp, handle, down, pointer); break;
         }
         return copy;
@@ -210,36 +213,15 @@ public static class AnnotationEditing {
         return result;
     }
 
-    private static void resizeText(TextAnnotation text, TextAnnotation original, ObjectHandle handle, PixelPoint down, PixelPoint pointer, IAnnotationMeasure measure) {
-        if(TextLayout.IsField(original)) {
-            // festes Feld: wie ein Rechteck in Breite und Höhe, die Schriftgröße bleibt (Auto passt sich über das Layout an)
-            PixelRect field = resizeRect(new PixelRect(original.X, original.Y, original.Width!.Value, original.Height!.Value), handle, down, pointer);
-            text.X = field.X;
-            text.Y = field.Y;
-            text.Width = Math.Max(1, field.Width);
-            text.Height = Math.Max(1, field.Height);
-            return;
-        }
-        Rect bounds = measure.GetTextBounds(original);
-        PixelRect from = new PixelRect(original.X, original.Y, Math.Max(1, (int)Math.Ceiling(bounds.Width)), Math.Max(1, (int)Math.Ceiling(bounds.Height)));
-        PixelRect to = resizeRect(from, handle, down, pointer);
-        double padding = TextLayout.GetPadding(original.FontSize);
-        if(handle == ObjectHandle.Left || handle == ObjectHandle.Right) {
-            // seitlich: Umbruchbreite
-            text.Width = (int)Math.Max(Math.Ceiling(original.FontSize), to.Width - 2 * padding);
-            text.X = to.X;
-            return;
-        }
-        double factor = to.Height / (double)from.Height;
-        double fontSize = Math.Round(Math.Max(MinFontSize, original.FontSize * factor) * 2) / 2;
-        double applied = fontSize / original.FontSize;
-        text.FontSize = fontSize;
-        if(original.Width.HasValue) text.Width = (int)Math.Max(Math.Ceiling(fontSize), Math.Round(original.Width.Value * applied));
-        bool left = handle == ObjectHandle.TopLeft || handle == ObjectHandle.BottomLeft;
-        bool top = handle == ObjectHandle.TopLeft || handle == ObjectHandle.Top || handle == ObjectHandle.TopRight;
-        // gegenüberliegende Ecke bleibt (ungefähr, die neue Breite ergibt sich aus der Schrift) stehen
-        text.X = left ? (int)Math.Round(from.Right - from.Width * applied) : original.X;
-        text.Y = top ? (int)Math.Round(from.Bottom - from.Height * applied) : original.Y;
+    private static void resizeText(TextAnnotation text, TextAnnotation original, ObjectHandle handle, PixelPoint down, PixelPoint pointer) {
+        // freier Text hat keine Anfasser (er folgt immer dem Inhalt): nichts ändern
+        if(!TextLayout.IsField(original)) return;
+        // festes Feld: wie ein Rechteck in Breite und Höhe, die Schriftgröße bleibt (Auto passt sich über das Layout an)
+        PixelRect field = resizeRect(new PixelRect(original.X, original.Y, original.Width!.Value, original.Height!.Value), handle, down, pointer);
+        text.X = field.X;
+        text.Y = field.Y;
+        text.Width = Math.Max(1, field.Width);
+        text.Height = Math.Max(1, field.Height);
     }
 
     private static void resizeStamp(NumberStampAnnotation stamp, ObjectHandle handle, PixelPoint down, PixelPoint pointer) {

@@ -65,7 +65,8 @@ public static class TextModeSwitch {
         }
         if(TextLayout.FindAutoFontSize(text) >= fontSize) return;
         // passt bei der bisherigen Größe trotzdem nicht (z. B. ein Wort breiter als die Umbruchbreite, das „Auto“ nie
-        // trennt): feste Schriftgröße behalten, sonst würde der Text sichtbar kleiner
+        // trennt): feste Schriftgröße behalten, sonst würde der Text sichtbar kleiner. Das Feld (Innenbreite = Umbruchbreite,
+        // Höhe = gemessene Höhe) bricht das Wort dann genauso um wie der freie Text, nichts wird abgeschnitten
         text.Width = width;
         text.Height = height;
         text.AutoFontSize = false;

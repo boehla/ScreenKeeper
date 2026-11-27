@@ -817,12 +817,14 @@ public class EditorToolTests {
             EditorViewModel vm = create();
             click(vm, TextTool.ToolKey, 50, 50);
             vm.UpdateEditingText("Hallo");
-            // Klick knapp neben das Textfeld (außerhalb der Trefferfläche, aber auf dem Anfasser rechts unten): übernimmt den
-            // Text; der übernommene (dann ausgewählte) Text fängt diesen Klick nicht ab – es beginnt ein neuer Text
+            // Klick knapp neben das Textfeld (außerhalb der Trefferfläche, dort wo bis 0.16 der Anfasser rechts unten lag;
+            // ab 0.17 hat freier Text keine Anfasser): übernimmt den Text; der übernommene (dann ausgewählte) Text fängt
+            // diesen Klick nicht ab – es beginnt ein neuer Text
             Rect bounds = vm.Measure.GetTextBounds(vm.EditingText!);
             int px = (int)Math.Ceiling(bounds.Right + vm.HitTolerance) + 1;
             int py = (int)Math.Ceiling(bounds.Bottom + vm.HitTolerance) + 1;
-            Assert.Equal(ObjectHandle.BottomRight, AnnotationEditing.HitHandle(vm.EditingText!, px + 0.5, py + 0.5, vm.HandleRadius, vm.Measure));
+            Assert.Equal(ObjectHandle.None, AnnotationEditing.HitHandle(vm.EditingText!, px + 0.5, py + 0.5, vm.HandleRadius, vm.Measure));
+            Assert.Empty(AnnotationEditing.GetHandles(vm.EditingText!));
             click(vm, "", px, py);
             Assert.Single(vm.Document.Annotations.OfType<TextAnnotation>());
             Assert.True(vm.IsTextEditing);

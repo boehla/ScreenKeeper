@@ -19,7 +19,7 @@ Erwartet: `0 Warning(s)`, `0 Error(s)` (bzw. `0 Warnung(en)`, `0 Fehler` bei deu
 dotnet test ScreenKeeper.Tests\ScreenKeeper.Tests.csproj
 ```
 
-Erwartet: `Passed!  - Failed: 0, Passed: 538, Skipped: 0, Total: 538` (Stand 0.17.0; 0.16.0: 497). In einer getrennten
+Erwartet: `Passed!  - Failed: 0, Passed: 546, Skipped: 0, Total: 546` (Stand 0.17.0; 0.16.0: 497). In einer getrennten
 Remotedesktop-Sitzung scheitern die drei `RenderServiceTests` `Render_FullImageIsIdentical`,
 `Render_DrawsCapturedCursorAtHotspot` und `Render_CutsRegionExactly` (kein Rendern ohne Bildschirm), ebenso
 `Version0150OcrTests.Storage_SaveNewCapture_WritesCrop_AndUpdateThumbnailRewritesIt` (rendert den Zuschnitt). Die
@@ -205,6 +205,14 @@ das Feld für das Werkzeug „Fixe Textbox“, siehe den Abschnitt danach):
    bleibt. Während der Eingabe: Wechsel möglich, das Eingabefeld passt sich an (Rahmen/Anfasser erscheinen bzw.
    verschwinden), weiter tippen geht.
 8. Optionsplatz: mit allen Text-Optionen inklusive Wechsel-Knopf (auch mit „Auto“ und 400 px) nichts abgeschnitten.
+9. Freier Text ohne Größen-Anfasser: Fixe Schriftgröße, Text tippen, Esc → Text ausgewählt, Auswahlrahmen sichtbar,
+   aber keine Anfasser; über Ecken und Seiten des Rahmens kein Doppelpfeil-Zeiger (nur Verschieben-Zeiger auf dem
+   Text), Ziehen dort verschiebt nur. Genauso in „Auswahl“ und während der Bearbeitung. Feld (Fixe Textbox) zum
+   Vergleich: alle 8 Anfasser wie bisher. Schriftgröße über das Menü ändern → Rahmen folgt dem Text.
+10. Langes Wort, schmale Umbruchbreite: Fixe Schriftgröße, 37 px, ca. 80 px breit aufziehen, „testasdfaasfsdfsdf“
+    tippen → das Wort bricht innerhalb um; nach Strg+Enter sieht der gezeichnete Text genauso aus (gleiche Zeilen,
+    nichts mit „…“ gekürzt oder abgeschnitten, Rahmen/Hintergrund umfasst alles), erneut hineinklicken → unverändert.
+    Kopieren/Speichern bzw. `--render`: ebenfalls ganz zu sehen. Wechsel-Knopf → Feld mit denselben Zeilen.
 
 **Werkzeug-Gruppen** (ab 0.17, frische Aufnahme per Druck; vorher `%APPDATA%\ScreenKeeper\settings.json` sichern,
 wenn das eigene Layout erhalten bleiben soll):

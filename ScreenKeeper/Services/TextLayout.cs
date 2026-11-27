@@ -38,7 +38,8 @@ public sealed class TextArrangement {
 /// <summary>
 /// Gemeinsame Text-Anordnung für Anzeige, Export, Treffertest und Inline-Bearbeitung: Das Textfeld beginnt bei
 /// (X, Y), der Text selbst um <see cref="GetPadding"/> eingerückt. Freier Text wächst mit dem Inhalt (mit
-/// <see cref="TextAnnotation.Width"/> wird umbrochen); ein festes Feld (<see cref="IsField"/>) hat die Größe
+/// <see cref="TextAnnotation.Width"/> wird umbrochen, ein zu breites Wort innerhalb des Worts wie in der TextBox der
+/// Inline-Bearbeitung; nichts wird gekürzt oder abgeschnitten); ein festes Feld (<see cref="IsField"/>) hat die Größe
 /// <see cref="TextAnnotation.Width"/> × <see cref="TextAnnotation.Height"/>, der Text wird darin umbrochen, nach
 /// <see cref="TextAnnotation.Alignment"/> ausgerichtet und (beim Zeichnen) abgeschnitten.
 /// Schriftgröße in Bildpixeln, <c>PixelsPerDip</c> fest 1 (Bildpixel-Koordinaten).
@@ -160,7 +161,7 @@ public static class TextLayout {
         double padding = GetPadding(fontSize);
         string text = getMeasuredText(annotation);
         TextAlignment alignment = GetTextAlignment(annotation);
-        FormattedText formatted = new FormattedText(text, culture, FlowDirection.LeftToRight, GetTypeface(annotation), fontSize, foreground, 1.0);
+        FormattedText formatted = createFormatted(text, GetTypeface(annotation), fontSize, foreground);
         if(IsField(annotation)) {
             int width = annotation.Width!.Value;
             int height = annotation.Height!.Value;
@@ -174,7 +175,8 @@ public static class TextLayout {
         if(annotation.Width.HasValue && annotation.Width.Value > 0) {
             formatted.MaxTextWidth = annotation.Width.Value;
             formatted.TextAlignment = alignment;
-            textWidth = annotation.Width.Value;
+            // ein einzelnes Zeichen breiter als die Umbruchbreite ragt hinaus: die Box wächst mit, nichts wird abgeschnitten
+            textWidth = Math.Max(annotation.Width.Value, formatted.Width);
         } else {
             textWidth = formatted.WidthIncludingTrailingWhitespace;
             if(alignment != TextAlignment.Left) {
@@ -199,15 +201,26 @@ public static class TextLayout {
         return string.IsNullOrEmpty(annotation.Text) ? " " : annotation.Text;
     }
 
+    /// <summary>
+    /// Formatierter Text ohne Kürzen: <see cref="FormattedText"/> kürzt standardmäßig (<see cref="TextTrimming.WordEllipsis"/>)
+    /// eine Zeile, die nicht in die Umbruchbreite passt, mit „…“ – ein Wort breiter als die Umbruchbreite stand dann
+    /// abgeschnitten da, während die Inline-Bearbeitung (TextBox mit <see cref="TextWrapping.Wrap"/>) es innerhalb des
+    /// Worts umbrach. Ohne Kürzen bricht auch <see cref="FormattedText"/> das Wort um – gleiche Zeilen wie beim Bearbeiten.
+    /// </summary>
+    private static FormattedText createFormatted(string text, Typeface typeface, double fontSize, Brush foreground) {
+        return new FormattedText(text, culture, FlowDirection.LeftToRight, typeface, fontSize, foreground, 1.0) {
+            Trimming = TextTrimming.None
+        };
+    }
+
     /// <summary>Passt der Text bei <paramref name="fontSize"/> (mit Innenabstand) ins Feld, ohne Wörter zu trennen?</summary>
     private static bool fits(string text, Typeface typeface, double fontSize, int width, int height) {
         double padding = GetPadding(fontSize);
         double innerWidth = width - 2 * padding;
         double innerHeight = height - 2 * padding;
         if(innerWidth < 1 || innerHeight < 1) return false;
-        FormattedText formatted = new FormattedText(text, culture, FlowDirection.LeftToRight, typeface, fontSize, Brushes.Black, 1.0) {
-            MaxTextWidth = innerWidth
-        };
+        FormattedText formatted = createFormatted(text, typeface, fontSize, Brushes.Black);
+        formatted.MaxTextWidth = innerWidth;
         // kleine Zugabe gegen Rundungsfehler der Textmessung
         return formatted.Height <= innerHeight + 0.01 && formatted.MinWidth <= innerWidth + 0.01;
     }
