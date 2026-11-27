@@ -205,8 +205,12 @@
     -->
     <Border x:Name="toolbarFrame" Background="#F0262626" BorderBrush="#50FFFFFF" BorderThickness="1" CornerRadius="6" Padding="4">
         <StackPanel Orientation="Horizontal">
-            <!-- Abschnitt „tools“: Bereich, Auswahl und Zeichenwerkzeuge -->
-            <ItemsControl x:Name="tools" ItemsSource="{Binding Tools}" Focusable="False">
+            <!--
+                Abschnitt „tools“: ein Knopf je Werkzeug-Gruppe (ab 0.17, DataContext = ToolGroupItem) mit dem gezeigten
+                Werkzeug. Gruppen mit mehreren Werkzeugen tragen ein Dreieck in der Ecke und klappen beim Überfahren die
+                Spalte „toolFlyout“ aus. Die Breite hängt nur von der Anzahl der Gruppen ab.
+            -->
+            <ItemsControl x:Name="tools" ItemsSource="{Binding ToolGroups}" Focusable="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" />
@@ -217,12 +221,37 @@
                         <Button Style="{StaticResource ToolButton}"
                                 ToolTip="{Binding ToolTip}"
                                 Command="{Binding DataContext.SelectToolCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}">
-                            <Path Style="{StaticResource Icon}" Data="{Binding Icon}" />
+                                CommandParameter="{Binding}"
+                                MouseEnter="onGroupButtonMouseEnter"
+                                MouseLeave="onGroupButtonMouseLeave">
+                            <Grid Width="34" Height="34">
+                                <Path Style="{StaticResource Icon}" Data="{Binding Icon}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Path Data="M5,0 V5 H0 Z" Fill="#C0FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,3,3"
+                                      Visibility="{Binding HasFlyout, Converter={StaticResource BoolToVisibility}}" />
+                            </Grid>
                         </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!--
+                Ausgeklappte Spalte einer Gruppe: schwebt über dem Bild (eigenes Popup, die Leiste ändert sich nicht), schließt
+                im Code-Behind, sobald die Maus Knopf und Spalte verlassen hat. StaysOpen=True: kein Mausfang, nicht
+                fokussierbar. Einträge im Look der Leiste (DataContext = ToolItem).
+            -->
+            <Popup x:Name="toolFlyout" Placement="Bottom" StaysOpen="True" AllowsTransparency="True" PopupAnimation="None" Focusable="False">
+                <Border x:Name="toolFlyoutPanel" Background="#F0262626" BorderBrush="#50FFFFFF" BorderThickness="1" CornerRadius="6" Padding="4"
+                        MouseEnter="onFlyoutMouseEnter" MouseLeave="onFlyoutMouseLeave">
+                    <ItemsControl x:Name="toolFlyoutItems" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource ToolButton}" Margin="1,1" ToolTip="{Binding ToolTip}" Click="onFlyoutToolClick">
+                                    <Path Style="{StaticResource Icon}" Data="{Binding Icon}" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </Popup>
             <!-- Letzten Bereich übernehmen (Bereichsecken mit Rückwärtspfeil); ausgegraut mit Grund im Tooltip -->
             <Button Style="{StaticResource ToolbarButton}" Command="{Binding ApplyLastSelectionCommand}" ToolTip="{Binding LastSelectionToolTip}">
                 <Path Style="{StaticResource Icon}" Data="M3,7 V3 H7 M13,3 H17 V7 M17,13 V17 H13 M7,17 H3 V13 M7.5,8 A3.5,3.5 0 1 1 6.5,11 M7.5,8 V5.5 M7.5,8 H10" />

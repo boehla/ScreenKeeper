@@ -46,6 +46,17 @@ public static class ToolbarPlacement {
         return isNear(Place(null, size, bounds, gap, !flipped), size, pointer, margin) ? flipped : !flipped;
     }
 
+    /// <summary>
+    /// Richtung der ausgeklappten Werkzeug-Spalte (ab 0.17): nach unten, wenn sie unter dem Knopf in den Monitor passt,
+    /// sonst nach oben, wenn sie dort passt; passt sie nirgends, zur Seite mit mehr Platz. Alle Werte in derselben
+    /// Einheit (der Editor rechnet in physischen Bildschirmpixeln, Monitor = ganzer Monitor).
+    /// </summary>
+    public static bool FlyoutOpensDown(double buttonTop, double buttonBottom, double flyoutHeight, double monitorTop, double monitorBottom) {
+        if(buttonBottom + flyoutHeight <= monitorBottom) return true;
+        if(buttonTop - flyoutHeight >= monitorTop) return false;
+        return monitorBottom - buttonBottom >= buttonTop - monitorTop;
+    }
+
     private static bool isNear(Point topLeft, Size size, Point pointer, double margin) {
         Rect zone = new Rect(topLeft, size);
         zone.Inflate(margin, margin);

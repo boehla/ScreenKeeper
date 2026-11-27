@@ -48,6 +48,7 @@ public sealed partial class EditorViewModel : ViewModelBase {
         Measure = new AnnotationMeasure(document);
         selectedObject = new ObjectManipulator(this);
         initializeAnnotationTools();
+        initializeToolGroups(source);
         initializeOcr();
 
         CopySelectionCommand = new RelayCommand(CopySelection, () => HasSelection);
@@ -71,6 +72,8 @@ public sealed partial class EditorViewModel : ViewModelBase {
         });
         SelectToolCommand = new RelayCommand(p => {
             if(p is ToolItem item) SelectTool(item.Tool);
+            // Gruppen-Knopf: sein gezeigtes Werkzeug
+            if(p is ToolGroupItem group) SelectTool(group.Shown.Tool);
         });
     }
 
@@ -85,7 +88,10 @@ public sealed partial class EditorViewModel : ViewModelBase {
 
     public SelectionTool SelectionTool { get; }
 
-    /// <summary>Werkzeug-Knöpfe der Werkzeugleiste: Bereich, Auswahl und die Zeichenwerkzeuge.</summary>
+    /// <summary>
+    /// Alle Werkzeuge (Bereich, Auswahl und die Zeichenwerkzeuge) in fester Reihenfolge; die Leiste zeigt sie ab 0.17
+    /// gruppiert (<see cref="ToolGroups"/>).
+    /// </summary>
     public ObservableCollection<ToolItem> Tools { get; }
 
     public IEditorTool ActiveTool => activeTool;
@@ -272,6 +278,9 @@ public sealed partial class EditorViewModel : ViewModelBase {
         activeTool.Deactivate();
         activeTool = tool;
         foreach(ToolItem item in Tools) item.IsActive = ReferenceEquals(item.Tool, tool);
+        // gleich auf welchem Weg (Knopf, Spalte, Kürzel, Rechtsklick, Esc …): das aktive Werkzeug rückt in die Leiste
+        ToolLayout.Show(tool.Key);
+        updateToolGroupStates();
         if(tool is TextToolBase) lastTextToolKey = tool.Key;
         // Zeichenwerkzeuge zeigen ihre eigenen Optionen; die Objektauswahl gilt nur für „Auswahl“ und „Bereich“
         if(!isSelectingTool(tool)) selectedAnnotationId = null;

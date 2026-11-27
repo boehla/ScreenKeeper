@@ -19,7 +19,7 @@ Erwartet: `0 Warning(s)`, `0 Error(s)` (bzw. `0 Warnung(en)`, `0 Fehler` bei deu
 dotnet test ScreenKeeper.Tests\ScreenKeeper.Tests.csproj
 ```
 
-Erwartet: `Passed!  - Failed: 0, Passed: 497, Skipped: 0, Total: 497` (Stand 0.16.0). In einer getrennten
+Erwartet: `Passed!  - Failed: 0, Passed: 526, Skipped: 0, Total: 526` (Stand 0.17 mit Werkzeug-Gruppen; 0.16.0: 497). In einer getrennten
 Remotedesktop-Sitzung scheitern die drei `RenderServiceTests` `Render_FullImageIsIdentical`,
 `Render_DrawsCapturedCursorAtHotspot` und `Render_CutsRegionExactly` (kein Rendern ohne Bildschirm), ebenso
 `Version0150OcrTests.Storage_SaveNewCapture_WritesCrop_AndUpdateThumbnailRewritesIt` (rendert den Zuschnitt). Die
@@ -184,8 +184,8 @@ das Feld für das Werkzeug „Fixe Textbox“, siehe den Abschnitt danach):
 
 **Zwei Text-Werkzeuge und Moduswechsel** (ab 0.17, Editor mit beliebiger Aufnahme):
 
-1. Werkzeugleiste: zwei Text-Knöpfe nebeneinander nach „Freihand“ – „T“ (fixe Schriftgröße) und „T im Rahmen“ (fixe
-   Textbox); beide Tooltips nennen (T). Die Leiste ist so breit wie vorher plus ein Knopf, Knöpfe rechts vom
+1. Werkzeugleiste: „T“ (fixe Schriftgröße) und „T im Rahmen“ (fixe Textbox) bilden die Gruppe „Text“ (Knopf nach
+   dem Textmarker, Spalte beim Überfahren, siehe „Werkzeug-Gruppen“); beide Tooltips nennen (T). Knöpfe rechts vom
    Optionsplatz wandern beim Werkzeugwechsel nicht.
 2. T → „Fixe Schriftgröße“ aktiv, Mauszeiger Textcursor. T → „Fixe Textbox“, Zeiger Fadenkreuz (über vorhandenem
    Text Textcursor). T → wieder „Fixe Schriftgröße“. Rechteck (R), dann T → das zuletzt benutzte Text-Werkzeug.
@@ -205,6 +205,33 @@ das Feld für das Werkzeug „Fixe Textbox“, siehe den Abschnitt danach):
    bleibt. Während der Eingabe: Wechsel möglich, das Eingabefeld passt sich an (Rahmen/Anfasser erscheinen bzw.
    verschwinden), weiter tippen geht.
 8. Optionsplatz: mit allen Text-Optionen inklusive Wechsel-Knopf (auch mit „Auto“ und 400 px) nichts abgeschnitten.
+
+**Werkzeug-Gruppen** (ab 0.17, frische Aufnahme per Druck; vorher `%APPDATA%\ScreenKeeper\settings.json` sichern,
+wenn das eigene Layout erhalten bleiben soll):
+
+1. Leiste: 9 Werkzeug-Knöpfe – Bereich, Auswahl, Rechteck, Pfeil, Textmarker, T, Verpixeln, Stempel, Text auswählen.
+   Rechteck, Pfeil, T, Verpixeln und Stempel tragen unten rechts ein kleines Dreieck, die übrigen nicht.
+2. Maus auf „Rechteck“ (ohne Klick): nach kurzer Zeit (ca. 0,15 s) klappt darunter eine Spalte mit „Ellipse“ aus –
+   gleiche Knopfgröße und Hintergrund wie die Leiste, Knopf genau unter dem Rechteck, keine Lücke; Tooltip in der
+   Spalte. Die Leiste ändert Breite und Lage nicht. Bei „Pfeil“: Linie, Freihand (in dieser Reihenfolge).
+3. Von „Rechteck“ in die Spalte fahren: sie bleibt offen. Spalte und Knopf verlassen: sie schließt kurz danach. Über
+   „Rechteck“ zu „Pfeil“ wechseln: nur noch die Spalte von „Pfeil“ ist offen. Über Einzel-Knöpfen (Bereich, Textmarker)
+   klappt nichts aus.
+4. In der Spalte „Ellipse“ klicken: Ellipse aktiv (Knopf in der Leiste blau, Symbol jetzt Ellipse), Spalte zu; erneutes
+   Überfahren zeigt „Rechteck“ in der Spalte. Klick auf den Gruppen-Knopf aktiviert sofort die Ellipse. Ein Klick in die
+   Spalte zeichnet nichts auf das Bild; danach funktionieren Tastenkürzel sofort (z. B. R, Strg+Z).
+5. Kürzel: R → Rechteck rückt in die Leiste; L / F → Linie bzw. Freihand im Pfeil-Knopf; T, T → wechselt zwischen
+   „T“ und „T im Rahmen“ im Text-Knopf; B, N, M, P entsprechend. Werkzeug „Bereich“ + Rechtsklick → „Auswahl“
+   hervorgehoben; Pfeil zeichnen + Esc → „Auswahl“.
+6. Leiste unten (Bereich bis knapp über den unteren Monitorrand ziehen, Leiste steht darüber bzw. am unteren Rand;
+   oder ohne Bereich ausweichen lassen): Spalte klappt nach oben aus, ebenfalls ohne Lücke. Auf einem zweiten Monitor
+   (auch mit anderer Skalierung) richtig unter bzw. über dem Knopf.
+7. Spalte offen, Bereich ändern über Strg+Z: die Leiste bleibt stehen, solange Maus über Knopf/Spalte ist. Beim
+   Aufziehen eines neuen Bereichs (Leiste verschwindet) ist auch die Spalte weg. Alt+Tab bei offener Spalte: Spalte zu.
+8. Ellipse und Freihand wählen, Esc (Editor zu), neue Aufnahme: Rechteck-Knopf zeigt Ellipse, Pfeil-Knopf Freihand;
+   `settings.json` enthält `toolGroups` mit `"shown": "ellipse"` bzw. `"freehand"`. `toolGroups` von Hand verderben
+   (z. B. `"toolGroups": 5` oder unbekannte Keys): Leiste mit Standard bzw. bereinigtem Layout, die übrigen
+   Einstellungen bleiben erhalten, keine `settings.json.broken`.
 
 **Werkzeugleiste weicht beim Bereich-Wählen aus** (ab 0.14.1, frische Aufnahme per Druck, Werkzeug „Bereich“):
 

@@ -127,6 +127,12 @@ Alle Services als Klassen mit Interface (`ICaptureService` usw.), ohne DI-Framew
   zweiter `DrawingHost` in der Zeichenfläche (`IsHitTestVisible=False`, 50 % Deckkraft, Lage per `TranslateTransform`)
   mit `RenderService.DrawNumberStamp` – derselben Funktion wie der Export. Die Monitor-Rahmen berechnet
   `MonitorFramePlacement` (UI-frei), gezeichnet von `Views\MonitorFrameOverlay` im Overlay unter Lupe und Werkzeugleiste.
+- Ab 0.17 (`EditorViewModel.ToolGroups.cs`): Werkzeug-Gruppen der Leiste als UI-freies Modell `ToolbarLayout`
+  (unveränderliche `ToolbarGroup`s; `Show`, `MoveToGroup`, `MoveToOwnGroup`, `Reset`, `Load`/`ToSettings`, `Normalize`).
+  Änderungen nur über das Modell; das ViewModel gleicht `ToolGroups` (`ToolGroupItem`) über `Changed` ab und hält das
+  aktive Werkzeug als gezeigtes (`SelectTool` → `Show`). Gespeichert als `AppSettings.ToolGroups` (nachsichtiger
+  `ToolGroupsJsonConverter`). Die Spalte ist ein `Popup` (StaysOpen=True) in `EditorToolbar`, Öffnen/Schließen per
+  Hover-Timern im Code-Behind, Richtung über `ToolbarPlacement.FlyoutOpensDown`.
 
 ## Kommandozeile (für automatisierte Tests, nicht in der README bewerben)
 

@@ -889,10 +889,11 @@ public sealed partial class EditorViewModel {
     }
 
     /// <summary>
-    /// Optionen als zuletzt verwendete Werte in die Einstellungen schreiben; true, wenn sich etwas geändert hat.
+    /// Optionen als zuletzt verwendete Werte und das Layout der Werkzeug-Gruppen (ab 0.17) in die Einstellungen
+    /// schreiben; true, wenn sich etwas geändert hat.
     /// </summary>
     public bool StoreOptions(AppSettings settings) {
-        return Options.ApplyTo(settings);
+        return Options.ApplyTo(settings) | StoreToolLayout(settings);
     }
 
     private void initializeAnnotationTools() {

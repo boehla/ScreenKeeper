@@ -123,8 +123,10 @@ public class ToolbarLayoutTests {
             Rect selection = new Rect(700, 300, 300, 200);
             Point expectedPosition = ToolbarPlacement.Place(selection, expectedSize, monitor, 10);
             output.WriteLine($"Leiste {expectedSize.Width} × {expectedSize.Height}, Optionsplatz {slot.DesiredSize.Width}, {expectedButtons.Count} feste Knöpfe");
-            // 28 ab 0.15 (Werkzeug „Text auswählen“), 29 ab 0.17 („Fixe Textbox“)
-            Assert.Equal(29, expectedButtons.Count);
+            // 28 ab 0.15 (Werkzeug „Text auswählen“), 29 mit „Fixe Textbox“; ab 0.17 ein Knopf je Werkzeug-Gruppe:
+            // 9 Gruppen im Standard-Layout + 14 übrige Knöpfe (die Spalten sind eigene Popups, nicht in der Leiste)
+            Assert.Equal(vm.ToolLayout.Groups.Count + 14, expectedButtons.Count);
+            Assert.Equal(23, expectedButtons.Count);
 
             double widestOptions = 0;
             string widestState = "";
@@ -143,6 +145,7 @@ public class ToolbarLayoutTests {
             }
 
             check("ohne Werkzeug");
+            // jedes Werkzeug wird dabei das gezeigte seiner Gruppe (ab 0.17): Symbole wechseln, Breite und Lage nicht
             foreach(ToolItem item in vm.Tools) {
                 vm.SelectTool(item.Tool);
                 check($"Werkzeug {item.Tool.Key}");

@@ -177,6 +177,11 @@ public class SettingsPhase5Tests {
             s.HistoryWindow = new WindowPlacement { Left = -1200, Top = 40, Width = 900, Height = 700, Maximized = true };
             s.ShowMagnifierKeyHints = false;
             s.LastSelection = new PixelRect(-1500, 30, 640, 480);
+            // ab 0.17: Werkzeug-Gruppen (Formen um den Textmarker ergänzt, Ellipse gezeigt)
+            ToolbarLayout layout = new ToolbarLayout();
+            layout.MoveToGroup("highlight", 2, 2);
+            layout.Show("ellipse");
+            s.ToolGroups = layout.ToSettings();
             service.Save();
 
             SettingsService reloaded = new SettingsService(path);
@@ -188,7 +193,8 @@ public class SettingsPhase5Tests {
                     || property.Name == nameof(AppSettings.DefaultTextAutoFontSize)) continue;
                 object? expected = property.GetValue(s);
                 object? actual = property.GetValue(reloaded.Settings);
-                if(property.PropertyType == typeof(WindowPlacement)) {
+                if(property.PropertyType == typeof(WindowPlacement) || property.PropertyType == typeof(List<ToolGroupSettings>)) {
+                    Assert.NotNull(expected);
                     Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(actual));
                     continue;
                 }

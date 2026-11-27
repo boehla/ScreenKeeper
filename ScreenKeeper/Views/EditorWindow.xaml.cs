@@ -307,6 +307,7 @@ public partial class EditorWindow : Window, IEditorHost {
 
     private void onClosing(object? sender, CancelEventArgs e) {
         if(warmUp) return;
+        toolbar.ClosePopups();
         // übernimmt auch einen gerade bearbeiteten Text
         viewModel.CancelGesture();
         storeSettings();
@@ -465,7 +466,8 @@ public partial class EditorWindow : Window, IEditorHost {
         toolbarFlipped = ToolbarPlacement.UpdateFlipped(toolbarFlipped, canEvade, selectionView, getMouseInViewport(), toolbar.DesiredSize, bounds, toolbarGap, toolbarEvadeMargin);
         // die Leiste ist immer gleich groß (Optionen in festem Platz): Werkzeug, Auswahl und Optionen ändern die Lage nicht
         Point position = ToolbarPlacement.Place(selectionView, toolbar.DesiredSize, bounds, toolbarGap, toolbarFlipped);
-        setOverlayPosition(toolbar, position);
+        // eine ausgeklappte Werkzeug-Spalte hängt am alten Platz des Knopfs: beim Verschieben schließen
+        if(setOverlayPosition(toolbar, position)) toolbar.CloseToolFlyout();
     }
 
     /// <summary>Würde die Leiste dem Zeiger gerade ausweichen (Werkzeug „Bereich“, kein Bereich, kein laufender Vorgang)?</summary>
@@ -581,10 +583,15 @@ public partial class EditorWindow : Window, IEditorHost {
         return monitor.IsEmpty || monitor.Width < 1 || monitor.Height < 1 ? visible : monitor;
     }
 
-    private void setOverlayPosition(UIElement element, Point position) {
+    /// <returns>Ob sich die Lage geändert hat.</returns>
+    private bool setOverlayPosition(UIElement element, Point position) {
         // auf Gerätepixel runden, damit Text und Linien scharf bleiben
-        Canvas.SetLeft(element, Math.Round(position.X * deviceScale) / deviceScale);
-        Canvas.SetTop(element, Math.Round(position.Y * deviceScale) / deviceScale);
+        double left = Math.Round(position.X * deviceScale) / deviceScale;
+        double top = Math.Round(position.Y * deviceScale) / deviceScale;
+        bool changed = Canvas.GetLeft(element) != left || Canvas.GetTop(element) != top;
+        Canvas.SetLeft(element, left);
+        Canvas.SetTop(element, top);
+        return changed;
     }
 
     /// <summary>

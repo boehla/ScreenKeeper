@@ -195,6 +195,15 @@ public sealed class AppSettings {
     /// <summary>Text im Bereich (ohne Bereich im ganzen Bild) per Windows-OCR erkennen und in der JSON ablegen (ab 0.15).</summary>
     public bool RecognizeText { get; set; } = true;
 
+    /// <summary>
+    /// Werkzeug-Gruppen der Werkzeugleiste (ab 0.17) mit dem jeweils gezeigten Werkzeug; null = Standard-Layout
+    /// (<see cref="ViewModels.ToolbarLayout.CreateDefaultGroups"/>). Gelesen wird nachsichtig
+    /// (<see cref="ToolGroupsJsonConverter"/>), bereinigt von <see cref="Normalize"/>.
+    /// </summary>
+    [JsonConverter(typeof(ToolGroupsJsonConverter))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ToolGroupSettings>? ToolGroups { get; set; }
+
     /// <summary>Größe und Position des History-Fensters; null = Standard.</summary>
     public WindowPlacement? HistoryWindow { get; set; }
 
@@ -257,6 +266,7 @@ public sealed class AppSettings {
         if(RetentionDays > MaxRetentionDays) RetentionDays = MaxRetentionDays;
         if(HistoryWindow != null && !HistoryWindow.IsValid) HistoryWindow = null;
         if(LastSelection.HasValue && !IsValidLastSelection(LastSelection.Value)) LastSelection = null;
+        ToolGroups = ViewModels.ToolbarLayout.NormalizeSettings(ToolGroups);
     }
 
     /// <summary>Größte erlaubte Kantenlänge eines gemerkten Bereichs (Schutz vor unsinnigen Werten in der Datei).</summary>
