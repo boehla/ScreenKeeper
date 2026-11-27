@@ -205,7 +205,10 @@ Details stehen in {1}.</value>
     <value>Freihand (F)</value>
   </data>
   <data name="ToolText" xml:space="preserve">
-    <value>Text (T) – Enter neue Zeile, Strg+Enter, Esc oder Klick daneben übernimmt</value>
+    <value>Text – fixe Schriftgröße (T) – Klick: Text wächst mit dem Inhalt, Ziehen: Umbruchbreite; Enter neue Zeile, Strg+Enter, Esc oder Klick daneben übernimmt</value>
+  </data>
+  <data name="ToolTextBox" xml:space="preserve">
+    <value>Text – fixe Textbox (T) – Ziehen: Feld fester Größe (Shift: Quadrat), Klick: Feld 240 × 80; Enter neue Zeile, Strg+Enter, Esc oder Klick daneben übernimmt</value>
   </data>
   <data name="ToolHighlight" xml:space="preserve">
     <value>Textmarker (H)</value>
@@ -251,6 +254,15 @@ Details stehen in {1}.</value>
   </data>
   <data name="FontSizeAutoValue" xml:space="preserve">
     <value>Auto ({0})</value>
+  </data>
+  <data name="OptionTextModeToBox" xml:space="preserve">
+    <value>In fixe Textbox umwandeln (Feld in der jetzigen Größe, Schrift „Auto“)</value>
+  </data>
+  <data name="OptionTextModeToFree" xml:space="preserve">
+    <value>In Text mit fixer Schriftgröße umwandeln (wächst mit dem Inhalt)</value>
+  </data>
+  <data name="OptionTextModeNone" xml:space="preserve">
+    <value>Zwischen fixer Schriftgröße und fixer Textbox umwandeln – dazu einen Text auswählen</value>
   </data>
   <data name="OptionTextAlignment" xml:space="preserve">
     <value>Ausrichtung</value>

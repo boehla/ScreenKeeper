@@ -78,6 +78,7 @@ public static class Strings {
     public static string ToolArrow => Get(nameof(ToolArrow));
     public static string ToolFreehand => Get(nameof(ToolFreehand));
     public static string ToolText => Get(nameof(ToolText));
+    public static string ToolTextBox => Get(nameof(ToolTextBox));
     public static string ToolHighlight => Get(nameof(ToolHighlight));
     public static string ToolPixelate => Get(nameof(ToolPixelate));
     public static string ToolBlur => Get(nameof(ToolBlur));
@@ -93,6 +94,9 @@ public static class Strings {
     public static string OptionFontSizeInput => Get(nameof(OptionFontSizeInput));
     public static string FontSizeAuto => Get(nameof(FontSizeAuto));
     public static string FontSizeAutoValue => Get(nameof(FontSizeAutoValue));
+    public static string OptionTextModeToBox => Get(nameof(OptionTextModeToBox));
+    public static string OptionTextModeToFree => Get(nameof(OptionTextModeToFree));
+    public static string OptionTextModeNone => Get(nameof(OptionTextModeNone));
     public static string OptionTextAlignment => Get(nameof(OptionTextAlignment));
     public static string TextAlignTopLeft => Get(nameof(TextAlignTopLeft));
     public static string TextAlignTopCenter => Get(nameof(TextAlignTopCenter));

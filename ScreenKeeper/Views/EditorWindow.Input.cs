@@ -227,7 +227,7 @@ public partial class EditorWindow {
             if(toolKey != null) {
                 e.Handled = true;
                 if(e.IsRepeat || pointerCaptured || isPanning) return;
-                viewModel.SelectToolByKey(toolKey);
+                viewModel.SelectToolForShortcut(toolKey);
                 updateCursorAtMouse();
                 return;
             }

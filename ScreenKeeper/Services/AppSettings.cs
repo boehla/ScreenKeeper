@@ -86,11 +86,22 @@ public sealed class AppSettings {
     /// <summary>Standard-Strichstärke in Bildpixeln.</summary>
     public double DefaultThickness { get; set; } = 4;
 
-    /// <summary>Zuletzt verwendete Schriftgröße des Text-Werkzeugs (Bildpixel).</summary>
+    /// <summary>Zuletzt verwendete Schriftgröße des Werkzeugs „Fixe Schriftgröße“ (bis 0.16 des Text-Werkzeugs; Bildpixel).</summary>
     public double DefaultFontSize { get; set; } = 24;
 
-    /// <summary>Zuletzt gewählt: neue Textfelder mit automatischer Schriftgröße.</summary>
-    public bool DefaultTextAutoFontSize { get; set; } = true;
+    /// <summary>Zuletzt verwendete feste Schriftgröße des Werkzeugs „Fixe Textbox“ (ab 0.17; Bildpixel).</summary>
+    public double DefaultTextBoxFontSize { get; set; } = 24;
+
+    /// <summary>Werkzeug „Fixe Textbox“: neue Felder mit automatischer Schriftgröße (ab 0.17; fehlt das Feld: an).</summary>
+    public bool DefaultTextBoxAutoFontSize { get; set; } = true;
+
+    /// <summary>
+    /// Altes Feld (0.10–0.16): automatische Schriftgröße des einen Text-Werkzeugs. Wird nur noch gelesen und von
+    /// <see cref="Normalize"/> verworfen – ab 0.17 startet „Fixe Textbox“ mit „Auto“
+    /// (<see cref="DefaultTextBoxAutoFontSize"/>).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? DefaultTextAutoFontSize { get; set; }
 
     /// <summary>Zuletzt verwendete Ausrichtung des Text-Werkzeugs (siehe <see cref="TextAlignments"/>).</summary>
     public string DefaultTextAlignment { get; set; } = TextAlignments.TopLeft;
@@ -220,6 +231,8 @@ public sealed class AppSettings {
         if(string.IsNullOrWhiteSpace(HighlightColor)) HighlightColor = defaults.HighlightColor;
         if(DefaultThickness <= 0 || DefaultThickness > 100 || double.IsNaN(DefaultThickness)) DefaultThickness = defaults.DefaultThickness;
         if(DefaultFontSize < 6 || DefaultFontSize > 400 || double.IsNaN(DefaultFontSize)) DefaultFontSize = defaults.DefaultFontSize;
+        if(DefaultTextBoxFontSize < 6 || DefaultTextBoxFontSize > 400 || double.IsNaN(DefaultTextBoxFontSize)) DefaultTextBoxFontSize = defaults.DefaultTextBoxFontSize;
+        DefaultTextAutoFontSize = null;
         DefaultTextAlignment = TextAlignments.Normalize(DefaultTextAlignment, defaults.DefaultTextAlignment);
         if(DefaultBlockSize < 2 || DefaultBlockSize > 200) DefaultBlockSize = defaults.DefaultBlockSize;
         if(DefaultBlurRadius < 1 || DefaultBlurRadius > 200) DefaultBlurRadius = defaults.DefaultBlurRadius;

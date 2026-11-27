@@ -150,7 +150,8 @@ public class SettingsPhase5Tests {
             s.HighlightColor = "#FF43A047";
             s.DefaultThickness = 6;
             s.DefaultFontSize = 32;
-            s.DefaultTextAutoFontSize = false;
+            s.DefaultTextBoxFontSize = 18;
+            s.DefaultTextBoxAutoFontSize = false;
             s.DefaultTextAlignment = TextAlignments.BottomCenter;
             s.DefaultBlockSize = 14;
             s.DefaultBlurRadius = 12;
@@ -181,8 +182,10 @@ public class SettingsPhase5Tests {
             SettingsService reloaded = new SettingsService(path);
             reloaded.Load();
             foreach(PropertyInfo property in typeof(AppSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance)) {
-                // ExtensionData: Rohdaten; DefaultFill: altes Feld, wird beim Laden übernommen und nicht mehr geschrieben
-                if(property.Name == nameof(AppSettings.ExtensionData) || property.Name == nameof(AppSettings.DefaultFill)) continue;
+                // ExtensionData: Rohdaten; DefaultFill, DefaultTextAutoFontSize: alte Felder, werden beim Laden übernommen bzw.
+                // verworfen und nicht mehr geschrieben
+                if(property.Name == nameof(AppSettings.ExtensionData) || property.Name == nameof(AppSettings.DefaultFill)
+                    || property.Name == nameof(AppSettings.DefaultTextAutoFontSize)) continue;
                 object? expected = property.GetValue(s);
                 object? actual = property.GetValue(reloaded.Settings);
                 if(property.PropertyType == typeof(WindowPlacement)) {

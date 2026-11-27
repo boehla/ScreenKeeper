@@ -68,7 +68,8 @@ public class EditorToolTests {
     public void AllTools_AreRegistered_WithShortcuts() {
         Sta.Run(() => {
             EditorViewModel vm = create();
-            Assert.Equal(14, vm.Tools.Count);
+            // 15 ab 0.17 (Text aufgeteilt in „Fixe Schriftgröße“ und „Fixe Textbox“)
+            Assert.Equal(15, vm.Tools.Count);
             Assert.Same(vm.SelectionTool, vm.Tools[0].Tool);
             foreach(Key key in new[] { Key.S, Key.R, Key.E, Key.L, Key.A, Key.F, Key.T, Key.H, Key.P, Key.B, Key.N, Key.M, Key.I }) {
                 string? toolKey = ToolShortcuts.GetToolKey(key);
@@ -76,7 +77,7 @@ public class EditorToolTests {
                 Assert.NotNull(vm.FindTool(toolKey!));
             }
             Assert.Null(ToolShortcuts.GetToolKey(Key.Z));
-            Assert.Equal(13, vm.Tools.Select(t => t.Tool.Key).Distinct().Count(k => k != SelectionTool.ToolKey));
+            Assert.Equal(14, vm.Tools.Select(t => t.Tool.Key).Distinct().Count(k => k != SelectionTool.ToolKey));
         });
     }
 
@@ -310,11 +311,12 @@ public class EditorToolTests {
     }
 
     [Fact]
-    public void TextTool_DragCreatesFixedField() {
+    public void TextBoxTool_DragCreatesFixedField() {
         Sta.Run(() => {
             EditorViewModel vm = create();
-            vm.Options.FontSize = 20;
-            drag(vm, TextTool.ToolKey, 50, 50, 250, 90);
+            // ab 0.17 eigenes Werkzeug „Fixe Textbox“ mit eigener Schriftgröße (bis 0.16 Ziehen mit dem einen Text-Werkzeug)
+            vm.Options.TextBoxFontSize = 20;
+            drag(vm, TextBoxTool.ToolKey, 50, 50, 250, 90);
             Assert.True(vm.IsTextEditing);
             Assert.Null(vm.ToolPreviewRect);
             TextAnnotation editing = vm.EditingText!;
@@ -332,7 +334,7 @@ public class EditorToolTests {
     public void TextEdit_HandleDragResizesFieldAndKeepsEditing() {
         Sta.Run(() => {
             EditorViewModel vm = create();
-            drag(vm, TextTool.ToolKey, 50, 50, 250, 90);
+            drag(vm, TextBoxTool.ToolKey, 50, 50, 250, 90);
             vm.UpdateEditingText("Hallo");
             Assert.NotNull(vm.GetSelectionVisual());
             Assert.Equal(EditorCursor.SizeNWSE, vm.GetCursor(at(251, 91)));

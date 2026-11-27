@@ -47,10 +47,11 @@ public class TextFieldTests {
     }
 
     [Fact]
-    public void TextTool_DragLikeRectangle_ShiftSquare_SmallDragGivesFreeText() {
+    public void TextBoxTool_DragLikeRectangle_ShiftSquare_SmallDragGivesDefaultField() {
         Sta.Run(() => {
             EditorViewModel vm = create();
-            drag(vm, TextTool.ToolKey, 20, 30, 120, 60, ModifierKeys.Shift);
+            // ab 0.17 zieht „Fixe Textbox“ das Feld auf (bis 0.16 das eine Text-Werkzeug)
+            drag(vm, TextBoxTool.ToolKey, 20, 30, 120, 60, ModifierKeys.Shift);
             TextAnnotation square = vm.EditingText!;
             Assert.Equal((20, 30, 101, 101), (square.X, square.Y, square.Width!.Value, square.Height!.Value));
             vm.CancelTextEdit();
@@ -69,12 +70,11 @@ public class TextFieldTests {
             Assert.Equal((350, 250, 50, 50), (clamped.X, clamped.Y, clamped.Width!.Value, clamped.Height!.Value));
             vm.CancelTextEdit();
 
-            // zu flach: freier Text an der linken oberen Ecke (wie ein Klick)
+            // zu flach: wie ein Klick – ab 0.17 ein Feld in Standardgröße an der Startecke (bis 0.16 freier Text)
             drag(vm, "", 100, 100, 200, 104);
-            TextAnnotation free = vm.EditingText!;
-            Assert.False(TextLayout.IsField(free));
-            Assert.Null(free.Height);
-            Assert.Null(free.Width);
+            TextAnnotation small = vm.EditingText!;
+            Assert.True(TextLayout.IsField(small));
+            Assert.Equal((100, 100, TextBoxTool.DefaultWidth, TextBoxTool.DefaultHeight), (small.X, small.Y, small.Width!.Value, small.Height!.Value));
             vm.CancelTextEdit();
         });
     }
@@ -86,7 +86,7 @@ public class TextFieldTests {
             vm.SetAutoFontSize();
             vm.SetFontSize(20);
             vm.SetAutoFontSize();
-            Assert.True(vm.Options.TextAutoFontSize);
+            Assert.True(vm.Options.TextBoxAutoFontSize);
             Assert.True(vm.SelectToolByKey(TextTool.ToolKey));
             vm.PointerDown(at(100, 100, ModifierKeys.None, 1));
             vm.PointerUp(at(100, 100));
@@ -232,7 +232,7 @@ public class TextFieldTests {
         Sta.Run(() => {
             EditorViewModel vm = create();
             vm.SetAutoFontSize();
-            drag(vm, TextTool.ToolKey, 20, 20, 119, 59);
+            drag(vm, TextBoxTool.ToolKey, 20, 20, 119, 59);
             vm.UpdateEditingText(longText);
             vm.CommitTextEdit();
             TextAnnotation text = Assert.Single(vm.Document.Annotations.OfType<TextAnnotation>());
@@ -278,7 +278,7 @@ public class TextFieldTests {
         Sta.Run(() => {
             EditorViewModel vm = create();
             vm.SetAutoFontSize();
-            drag(vm, TextTool.ToolKey, 20, 20, 220, 120);
+            drag(vm, TextBoxTool.ToolKey, 20, 20, 220, 120);
             Assert.True(vm.EditingText!.AutoFontSize);
             Assert.True(vm.IsAutoFontSizeActive);
             Assert.False(vm.ApplyFontSizeInput("x"));
@@ -287,8 +287,10 @@ public class TextFieldTests {
             Assert.False(vm.EditingText!.AutoFontSize);
             Assert.Equal(37, vm.EditingText!.FontSize);
             Assert.Equal(Strings.Format(Strings.OptionValuePixels, "37"), vm.CurrentFontSizeText);
-            Assert.False(vm.Options.TextAutoFontSize);
-            Assert.Equal(37, vm.Options.FontSize);
+            // ab 0.17 gemerkt für „Fixe Textbox“, „Fixe Schriftgröße“ bleibt unberührt
+            Assert.False(vm.Options.TextBoxAutoFontSize);
+            Assert.Equal(37, vm.Options.TextBoxFontSize);
+            Assert.Equal(24, vm.Options.FontSize);
             vm.CancelTextEdit();
             Assert.Equal(Strings.Format(Strings.OptionValuePixels, "37"), vm.CurrentFontSizeText);
             vm.SetAutoFontSize();
@@ -311,7 +313,7 @@ public class TextFieldTests {
         service.Load();
         AppSettings settings = service.Settings;
         EditorViewModel vm = create(settings);
-        drag(vm, TextTool.ToolKey, 20, 20, 220, 120);
+        drag(vm, TextBoxTool.ToolKey, 20, 20, 220, 120);
         // während der Bearbeitung geändert
         vm.SetTextAlignment(TextAlignments.MiddleCenter);
         vm.SetAutoFontSize();
@@ -334,22 +336,22 @@ public class TextFieldTests {
 
         Assert.True(vm.StoreOptions(settings));
         Assert.Equal(TextAlignments.BottomRight, settings.DefaultTextAlignment);
-        Assert.True(settings.DefaultTextAutoFontSize);
+        Assert.True(settings.DefaultTextBoxAutoFontSize);
         Assert.True(settings.DefaultTextBackground);
         Assert.Equal("#FF1E88E5", settings.DefaultColor);
         Assert.False(vm.StoreOptions(settings));
 
         // als JSON gespeichert und neu geladen → nächster Editor, nächstes Textfeld
-        settings.DefaultFontSize = 30;
+        settings.DefaultTextBoxFontSize = 30;
         service.Save();
         Assert.Contains("\"defaultTextAlignment\": \"bottomRight\"", File.ReadAllText(path));
         SettingsService reloaded = new SettingsService(path);
         reloaded.Load();
         EditorViewModel next = create(reloaded.Settings);
         Assert.Equal(TextAlignments.BottomRight, next.Options.TextAlignment);
-        Assert.True(next.Options.TextAutoFontSize);
-        Assert.Equal(30, next.Options.FontSize);
-        Assert.True(next.SelectToolByKey(TextTool.ToolKey));
+        Assert.True(next.Options.TextBoxAutoFontSize);
+        Assert.Equal(30, next.Options.TextBoxFontSize);
+        Assert.True(next.SelectToolByKey(TextBoxTool.ToolKey));
         Assert.Equal(Strings.FontSizeAuto, next.CurrentFontSizeText);
         Assert.Equal(TextAlignments.BottomRight, next.CurrentTextAlignment);
         drag(next, "", 50, 50, 250, 150);
@@ -370,11 +372,13 @@ public class TextFieldTests {
             SettingsService service = new SettingsService(path);
             service.Load();
             Assert.Equal(TextAlignments.TopLeft, service.Settings.DefaultTextAlignment);
-            Assert.True(service.Settings.DefaultTextAutoFontSize);
+            // ab 0.17: altes Feld verworfen, „Fixe Textbox“ mit automatischer Schriftgröße
+            Assert.Null(service.Settings.DefaultTextAutoFontSize);
+            Assert.True(service.Settings.DefaultTextBoxAutoFontSize);
             Assert.Equal(TextAlignments.TopLeft, ToolOptions.FromSettings(new AppSettings { DefaultTextAlignment = "x" }).TextAlignment);
         }
         // ohne gespeicherten Wert (neu oder nach dem Update): automatische Schriftgröße
-        Assert.True(new AppSettings().DefaultTextAutoFontSize);
+        Assert.True(new AppSettings().DefaultTextBoxAutoFontSize);
     }
 
     [Fact]

@@ -5,128 +5,66 @@ using ScreenKeeper.Services;
 namespace ScreenKeeper.ViewModels.Tools;
 
 /// <summary>
-/// Werkzeug „Text“: Klick setzt die Position eines freien Texts (der Text beginnt am Klickpunkt und wächst mit dem
-/// Inhalt), Aufziehen legt wie beim Rechteck ein festes Textfeld fest (Breite und Höhe; Shift: Quadrat). Danach startet
-/// die Inline-Bearbeitung (<see cref="EditorViewModel.BeginTextEdit"/>). Ein Klick auf einen vorhandenen Text öffnet
-/// dessen Bearbeitung.
+/// Werkzeug „Fixe Schriftgröße“ (freier Text, ab 0.17; bis 0.16 Teil des einen Text-Werkzeugs): Klick setzt die
+/// Position eines freien Texts (der Text beginnt am Klickpunkt und wächst in Breite und Höhe mit dem Inhalt). Aufziehen
+/// legt nur die Umbruchbreite fest (<see cref="TextAnnotation.Width"/>, die Höhe wächst weiter mit dem Text; senkrechte
+/// Bewegung zählt nicht). Schriftgröße immer fest (<see cref="ToolOptions.FontSize"/>, kein „Auto“).
 /// </summary>
-public sealed class TextTool : IAnnotationTool {
+public sealed class TextTool : TextToolBase {
     public const string ToolKey = "text";
 
-    /// <summary>
-    /// Mindestbreite und -höhe eines aufgezogenen Textfelds in Bildpixeln; kleinere Rahmen (versehentliches Ziehen beim
-    /// Klicken) ergeben einen freien Text an der linken oberen Ecke.
-    /// </summary>
-    public const int MinFieldSize = 10;
+    /// <summary>Symbol „T“ (auch am Wechsel-Knopf, wenn er zu freiem Text wechselt).</summary>
+    public const string Icon = "M4,5.5 V3 H16 V5.5 M10,3 V17 M7.5,17 H12.5";
 
-    private enum State {
-        None,
-        Pending,
-        Dragging
+    public TextTool(EditorViewModel editor)
+        : base(editor) {
     }
 
-    private readonly EditorViewModel editor;
-    private State state;
-    private PixelPoint start;
+    public override string Key => ToolKey;
 
-    public TextTool(EditorViewModel editor) {
-        this.editor = editor;
-    }
+    public override string ToolTip => Strings.ToolText;
 
-    public string Key => ToolKey;
+    public override string IconData => Icon;
 
-    public string ToolTip => Strings.ToolText;
+    public override bool CreatesField => false;
 
-    public string IconData => "M4,5.5 V3 H16 V5.5 M10,3 V17 M7.5,17 H12.5";
-
-    public string AnnotationType => AnnotationTypes.Text;
-
-    public bool IsGestureActive => state != State.None;
-
-    public PixelPoint? MagnifierFocus => null;
-
-    public void Activate() {
-    }
-
-    public void Deactivate() {
-        CancelGesture();
-    }
-
-    public void PointerDown(PointerInput input) {
-        CancelGesture();
-        start = SelectionGeometry.ClampPoint(input.Pixel, editor.ImageBounds);
-        state = State.Pending;
-    }
-
-    public void PointerMove(PointerInput input) {
-        if(state == State.None) return;
-        PixelPoint pixel = SelectionGeometry.ClampPoint(input.Pixel, editor.ImageBounds);
-        if(state == State.Pending) {
-            if(pixel == start) return;
-            state = State.Dragging;
-        }
-        editor.ToolPreviewRect = DrawingToolBase.GetRect(start, pixel, input.Shift);
-        editor.NotifyOverlayChanged();
-    }
-
-    public void PointerUp(PointerInput input) {
-        if(state == State.None) return;
-        if(state == State.Pending) {
-            state = State.None;
-            if(editor.HitTestAnnotation(input) is TextAnnotation existing) {
-                editor.BeginTextEdit(existing, false);
-                return;
-            }
-            editor.BeginTextEdit(CreateText(start, null), true);
-            return;
-        }
-        PointerMove(input);
-        PixelRect box = editor.ToolPreviewRect ?? SelectionGeometry.FromPoints(start, start);
-        state = State.None;
-        editor.ToolPreviewRect = null;
-        editor.NotifyOverlayChanged();
-        editor.BeginTextEdit(CreateText(new PixelPoint(box.X, box.Y), box), true);
-    }
-
-    public void CancelGesture() {
-        if(state == State.None) return;
-        state = State.None;
-        if(editor.ToolPreviewRect.HasValue) {
-            editor.ToolPreviewRect = null;
-            editor.NotifyOverlayChanged();
-        }
-    }
-
-    public EditorCursor GetCursor(PointerInput input) {
-        // beim Aufziehen des Felds das Kreuz wie beim Rechteck
-        return state == State.Dragging ? EditorCursor.Cross : EditorCursor.IBeam;
-    }
-
-    /// <summary>
-    /// Neuer (noch leerer) Text mit den aktuellen Optionen. Ohne <paramref name="box"/> (oder bei einer Box unter
-    /// <see cref="MinFieldSize"/>) ein freier Text am Punkt <paramref name="point"/> mit fester Schriftgröße; mit Box ein
-    /// festes Feld genau in der Box (automatische Schriftgröße nach den Optionen).
-    /// </summary>
-    public TextAnnotation CreateText(PixelPoint point, PixelRect? box) {
-        ToolOptions options = editor.Options;
-        double padding = TextLayout.GetPadding(options.FontSize);
-        TextAnnotation text = new TextAnnotation {
-            FontFamily = TextLayout.DefaultFontFamily,
-            FontSize = options.FontSize,
-            Foreground = options.Color,
-            Background = options.TextBackground ? AnnotationColors.GetTextBackground(options.Color) : null,
-            Alignment = options.TextAlignment
-        };
-        if(box.HasValue && box.Value.Width >= MinFieldSize && box.Value.Height >= MinFieldSize) {
-            text.X = box.Value.X;
-            text.Y = box.Value.Y;
-            text.Width = box.Value.Width;
-            text.Height = box.Value.Height;
-            text.AutoFontSize = options.TextAutoFontSize;
-        } else {
-            text.X = point.X - (int)padding;
-            text.Y = point.Y - (int)padding;
-        }
+    /// <summary>Freier Text, dessen erste Zeile am Klickpunkt beginnt (Innenabstand davor).</summary>
+    public override TextAnnotation CreateAtClick(PixelPoint point) {
+        TextAnnotation text = CreateBase(Editor.Options.FontSize);
+        double padding = TextLayout.GetPadding(text.FontSize);
+        text.X = point.X - (int)padding;
+        text.Y = point.Y - (int)padding;
         return text;
+    }
+
+    /// <summary>
+    /// Freier Text mit Umbruchbreite: das Textfeld (inklusive Innenabstand) ist so breit wie der Rahmen, mindestens aber
+    /// eine Schriftgröße (wie beim seitlichen Ziehen an den Anfassern).
+    /// </summary>
+    public override TextAnnotation CreateFromDrag(PixelRect box) {
+        TextAnnotation text = CreateBase(Editor.Options.FontSize);
+        double padding = TextLayout.GetPadding(text.FontSize);
+        text.X = box.X;
+        text.Y = box.Y;
+        text.Width = (int)Math.Max(Math.Ceiling(text.FontSize), box.Width - 2 * padding);
+        return text;
+    }
+
+    /// <summary>Nur die Breite folgt der Maus; die Höhe zeigt eine leere Zeile in der aktuellen Schriftgröße.</summary>
+    protected override PixelRect GetDragRect(PixelPoint start, PixelPoint current, bool shift) {
+        int left = Math.Min(start.X, current.X);
+        int width = Math.Abs(current.X - start.X) + 1;
+        TextAnnotation line = CreateBase(Editor.Options.FontSize);
+        int height = (int)Math.Ceiling(TextLayout.GetBounds(line).Height);
+        height = Math.Max(1, Math.Min(height, Editor.ImageBounds.Bottom - start.Y));
+        return new PixelRect(left, start.Y, width, height);
+    }
+
+    protected override bool IsLargeEnough(PixelRect box) {
+        return box.Width >= MinFieldSize;
+    }
+
+    protected override EditorCursor GetIdleCursor() {
+        return EditorCursor.IBeam;
     }
 }

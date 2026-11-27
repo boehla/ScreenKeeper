@@ -49,7 +49,7 @@ Testordner (`<Ordner>`) am besten unter `%TEMP%` anlegen, damit nichts im echten
 | `--capture --test-capture-timing --folder <Ordner>` | Editor vorwärmen (wie der Tray-Betrieb beim Start), dann 3× Aufnahme + Editor wie per Hotkey, Zeit bis zum sichtbaren Editor messen, Editor schließen | `warmUpMs=…`, `run=1 visibleMs=…` … `run=3 …`, `min=… max=… warmAvg=…` (Ziel: alle < 300) |
 | `--open <json>` | vorhandene Aufnahme im Editor öffnen (Vollbild bei gleicher Monitor-Anordnung, sonst Fenster) | Exit 0 nach dem Schließen; JSON neu geschrieben |
 | `--open <json> --test-select x,y,w,h` | Bereich setzen, nach 1 s in die Zwischenablage kopieren, schließen | Exit 0; Log: `Zwischenablage: w×h bei x,y` |
-| `--open <json> --test-annotate` | jedes der 11 Werkzeuge über echte Maus-Sequenzen bedienen, verschieben, vergrößern, 3× Rückgängig/Wiederholen, speichern | Exit 0; Log: `Test: 12 Objekte hinzugefügt, 14 Rückgängig-Schritte, Typen: …` (alle 11 Typen) |
+| `--open <json> --test-annotate` | jedes Zeichenwerkzeug über echte Maus-Sequenzen bedienen (ab 0.17 auch „Fixe Textbox“ per Klick), verschieben, vergrößern, 3× Rückgängig/Wiederholen, speichern | Exit 0; Log: `Test: 13 Objekte hinzugefügt, 20 Rückgängig-Schritte, Typen: …` (alle 11 Typen; mindestens 20 Schritte, weniger als 21, wenn gemerkte Linienenden schon passen) |
 | `--open <json> --test-magnifier` | Lupen-Zoom und -Größe über dieselben Wege wie Rad und +/- je einen Schritt ändern, Tastenhilfe prüfen, „Letzten Bereich“ mit einem Bereich in der Bildmitte übernehmen; speichert keine Einstellungen | Exit 0; `zoom=8->9 size=160->170 changed=True pendingSave=True`, `hints="…" hintsOk=True mode=…`, `lastSelection state=… applied=… selectionOk=True undoSteps=…` (Vollbild: `Available`/`True`/`1`, Fenster: `OtherLayout`/`False`/`0`) |
 | `--render <json> <out.png> --region selection\|full\|monitor:<n>` | Dokument mit Zeichnungen rendern (derselbe Weg wie der Export) | Pfad von `out.png` |
 | `--history --folder <Ordner> --test-history` | History öffnen, alle Einträge nachladen, Kennzahlen ausgeben, schließen | `entries=60 … firstBlockMs=…`, `total=… allMs=…`, `bindingErrors=0` |
@@ -63,8 +63,8 @@ Testordner (`<Ordner>`) am besten unter `%TEMP%` anlegen, damit nichts im echten
 Hinweise:
 
 - `--test-annotate` immer auf einer **frischen** Aufnahme (bzw. Kopie) laufen lassen: Das Ergebnis wird gespeichert,
-  ein zweiter Lauf auf derselben Datei trifft mit dem Text-Werkzeug den vorhandenen Text (öffnet ihn zum Bearbeiten
-  statt ein neues Objekt anzulegen) und meldet dann nur 13 Schritte (Exit 1).
+  ein zweiter Lauf auf derselben Datei trifft mit den Text-Werkzeugen die vorhandenen Texte (öffnet sie zum Bearbeiten
+  statt neue Objekte anzulegen) und meldet dann zu wenige Schritte (Exit 1).
 - `--test-select` überschreibt die Zwischenablage. Prüfen, dass Bitmap **und** PNG darin liegen:
 
   ```powershell
@@ -163,11 +163,13 @@ Nicht automatisierbar (braucht eine echte Remotedesktop-Verbindung bzw. Fokus un
 4. Alte Aufnahme aus der History nur öffnen und schließen: `lastSelection` bleibt unverändert.
 5. Fenster-Editor (andere Anordnung): Knopf ausgegraut, Tooltip nennt den Grund; ebenso ohne gemerkten Bereich.
 
-**Text-Werkzeug: festes Feld, Auto-Größe, Ausrichtung** (ab 0.10, Editor mit beliebiger Aufnahme):
+**Text-Werkzeug: festes Feld, Auto-Größe, Ausrichtung** (ab 0.10, Editor mit beliebiger Aufnahme; ab 0.17 gilt
+das Feld für das Werkzeug „Fixe Textbox“, siehe den Abschnitt danach):
 
-1. T, Feld aufziehen: gestrichelte Vorschau wie beim Rechteck (Shift = Quadrat, am Bildrand begrenzt). Danach
+1. Fixe Textbox (T, T), Feld aufziehen: gestrichelte Vorschau wie beim Rechteck (Shift = Quadrat, am Bildrand begrenzt). Danach
    Eingabefeld genau in Feldgröße mit schwarz-weiß gestricheltem Rahmen.
-2. Schriftgröße → „Auto“, viel Text tippen: die Schrift wird beim Tippen kleiner, der Knopf zeigt „Auto (… px)“.
+2. Schriftgröße → „Auto“, viel Text tippen: die Schrift wird beim Tippen kleiner, der Knopf zeigt „Auto“ und darunter
+   die wirksame Größe „… px“ (zweizeilig ab 0.17; bis 0.16 „Auto (… px)“).
    Enter → neue Zeile; Strg+Enter (oder Klick daneben) → gezeichneter Text sieht genauso aus wie im Eingabefeld.
 3. Mit „Auswahl“ (oder weiter mit T) an einem Eck-/Seitenanfasser ziehen: Feld ändert Breite/Höhe, Auto-Schrift
    wächst bzw. schrumpft mit; bei fester Größe bleibt die Schrift, überstehender Text wird am Feldrand abgeschnitten
@@ -175,10 +177,34 @@ Nicht automatisierbar (braucht eine echte Remotedesktop-Verbindung bzw. Fokus un
 4. Schriftgröße-Menü: ins Eingabefeld klicken, `18,5` + Enter → Knopf „18,5 px“, „Auto“ aus; Backspace/Buchstaben im
    Eingabefeld löschen kein Objekt und wechseln kein Werkzeug; danach tippt man im Textfeld weiter.
 5. Ausrichtung: 3×3-Raster, Tooltips; „Mitte“ zentriert den Text im Feld, „unten rechts“ setzt ihn rechtsbündig an den
-   unteren Rand. Ein einfacher Klick erzeugt freien Text (wächst, nur horizontale Ausrichtung).
+   unteren Rand. Freier Text (Werkzeug „Fixe Schriftgröße“) wächst, nur horizontale Ausrichtung.
 6. Editor schließen, neu öffnen: das nächste Textfeld übernimmt Auto/feste Größe, Ausrichtung, Farbe, Hintergrund
-   (`settings.json`: `defaultTextAutoFontSize`, `defaultTextAlignment`).
+   (`settings.json`: ab 0.17 `defaultTextBoxAutoFontSize`/`defaultTextBoxFontSize`, `defaultTextAlignment`).
 7. Eine Aufnahme aus 0.9 mit Text öffnen: Text sieht unverändert aus.
+
+**Zwei Text-Werkzeuge und Moduswechsel** (ab 0.17, Editor mit beliebiger Aufnahme):
+
+1. Werkzeugleiste: zwei Text-Knöpfe nebeneinander nach „Freihand“ – „T“ (fixe Schriftgröße) und „T im Rahmen“ (fixe
+   Textbox); beide Tooltips nennen (T). Die Leiste ist so breit wie vorher plus ein Knopf, Knöpfe rechts vom
+   Optionsplatz wandern beim Werkzeugwechsel nicht.
+2. T → „Fixe Schriftgröße“ aktiv, Mauszeiger Textcursor. T → „Fixe Textbox“, Zeiger Fadenkreuz (über vorhandenem
+   Text Textcursor). T → wieder „Fixe Schriftgröße“. Rechteck (R), dann T → das zuletzt benutzte Text-Werkzeug.
+3. Fixe Schriftgröße: Klick, tippen → Text wächst in Breite und Höhe, kein gestrichelter Rahmen, keine Anfasser.
+   Waagrecht ziehen (auch schräg): Vorschau nur so hoch wie eine Zeile; danach bricht der Text an der gezogenen Breite
+   um und wächst nach unten. Schriftgröße-Menü ohne „Auto“.
+4. Fixe Textbox: einfacher Klick → Feld 240 × 80 ab dem Klickpunkt (nahe dem rechten/unteren Bildrand ins Bild
+   geschoben), sofort tippen; Schriftgröße „Auto“ (Menü mit „Auto“). Auf feste Größe umstellen → Umbruch und
+   Abschneiden am Feldrand wie bisher.
+5. Schriftgröße getrennt: bei „Fixe Schriftgröße“ 32 px wählen, bei „Fixe Textbox“ bleibt „Auto“ (bzw. deren Wert);
+   nach Neustart des Editors beides wie zuletzt.
+6. Klick auf einen vorhandenen freien Text bzw. ein Feld bearbeitet ihn – in beiden Werkzeugen.
+7. Wechsel-Knopf (rechts neben der Ausrichtung): ohne ausgewählten/bearbeiteten Text ausgegraut (Tooltip sagt, dass ein
+   Text ausgewählt sein muss). Text auswählen: Symbol und Tooltip zeigen den Zielmodus. Klicken → der Text sieht gleich
+   aus (Feld → frei: gleiche Schrift und Zeilen, gestrichelter Rahmen/Anfasser weg; frei → Feld: Rahmen in Textgröße,
+   Knopf „Auto“ mit nahezu gleicher Größe). Strg+Z nimmt den Wechsel in einem Schritt zurück; das aktive Werkzeug
+   bleibt. Während der Eingabe: Wechsel möglich, das Eingabefeld passt sich an (Rahmen/Anfasser erscheinen bzw.
+   verschwinden), weiter tippen geht.
+8. Optionsplatz: mit allen Text-Optionen inklusive Wechsel-Knopf (auch mit „Auto“ und 400 px) nichts abgeschnitten.
 
 **Werkzeugleiste weicht beim Bereich-Wählen aus** (ab 0.14.1, frische Aufnahme per Druck, Werkzeug „Bereich“):
 

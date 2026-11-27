@@ -34,11 +34,17 @@ public sealed class ToolOptions {
 
     public bool Smooth { get; set; } = true;
 
-    /// <summary>Feste Schriftgröße (Bildpixel); auch für freien Text, wenn <see cref="TextAutoFontSize"/> an ist.</summary>
+    /// <summary>Schriftgröße des Werkzeugs „Fixe Schriftgröße“ (freier Text, Bildpixel).</summary>
     public double FontSize { get; set; } = 24;
 
-    /// <summary>Neue Textfelder mit automatischer Schriftgröße.</summary>
-    public bool TextAutoFontSize { get; set; } = true;
+    /// <summary>
+    /// Feste Schriftgröße des Werkzeugs „Fixe Textbox“ (Bildpixel), wenn <see cref="TextBoxAutoFontSize"/> aus ist
+    /// (ab 0.17 getrennt von <see cref="FontSize"/> gemerkt).
+    /// </summary>
+    public double TextBoxFontSize { get; set; } = 24;
+
+    /// <summary>Neue Felder des Werkzeugs „Fixe Textbox“ mit automatischer Schriftgröße.</summary>
+    public bool TextBoxAutoFontSize { get; set; } = true;
 
     /// <summary>Ausrichtung neuer Texte (siehe <see cref="TextAlignments"/>).</summary>
     public string TextAlignment { get; set; } = TextAlignments.TopLeft;
@@ -109,7 +115,8 @@ public sealed class ToolOptions {
             TextBackground = settings.DefaultTextBackground,
             Smooth = settings.DefaultSmooth,
             FontSize = settings.DefaultFontSize,
-            TextAutoFontSize = settings.DefaultTextAutoFontSize,
+            TextBoxFontSize = settings.DefaultTextBoxFontSize,
+            TextBoxAutoFontSize = settings.DefaultTextBoxAutoFontSize,
             TextAlignment = TextAlignments.Normalize(settings.DefaultTextAlignment, TextAlignments.TopLeft),
             BlockSize = settings.DefaultBlockSize,
             BlurRadius = settings.DefaultBlurRadius,
@@ -135,7 +142,8 @@ public sealed class ToolOptions {
             || settings.DefaultTextBackground != TextBackground
             || settings.DefaultSmooth != Smooth
             || settings.DefaultFontSize != FontSize
-            || settings.DefaultTextAutoFontSize != TextAutoFontSize
+            || settings.DefaultTextBoxFontSize != TextBoxFontSize
+            || settings.DefaultTextBoxAutoFontSize != TextBoxAutoFontSize
             || settings.DefaultTextAlignment != TextAlignment
             || settings.DefaultBlockSize != BlockSize
             || settings.DefaultBlurRadius != BlurRadius
@@ -155,7 +163,8 @@ public sealed class ToolOptions {
         settings.DefaultTextBackground = TextBackground;
         settings.DefaultSmooth = Smooth;
         settings.DefaultFontSize = FontSize;
-        settings.DefaultTextAutoFontSize = TextAutoFontSize;
+        settings.DefaultTextBoxFontSize = TextBoxFontSize;
+        settings.DefaultTextBoxAutoFontSize = TextBoxAutoFontSize;
         settings.DefaultTextAlignment = TextAlignment;
         settings.DefaultBlockSize = BlockSize;
         settings.DefaultBlurRadius = BlurRadius;

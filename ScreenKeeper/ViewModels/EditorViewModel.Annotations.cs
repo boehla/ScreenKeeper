@@ -48,8 +48,12 @@ public sealed partial class EditorViewModel {
         nameof(CurrentBlockSizeText), nameof(CurrentBlurRadiusText), nameof(CurrentStampSizeText),
         nameof(CurrentCursorKindLabel), nameof(IsCursorVisible), nameof(SelectedAnnotation),
         nameof(ShowStampNumberOption), nameof(CurrentStampNumberText), nameof(CanChangeStampNumber), nameof(StampNumberToolTip),
-        nameof(CanToggleCursorVisible)
+        nameof(CanToggleCursorVisible), nameof(FontSizeChoices), nameof(CurrentFontSizeDisplayText),
+        nameof(ShowTextModeOption), nameof(CanToggleTextMode), nameof(TextModeIcon), nameof(TextModeToolTip)
     };
+
+    private static readonly Geometry textToolIcon = createIcon(TextTool.Icon);
+    private static readonly Geometry textBoxToolIcon = createIcon(TextBoxTool.Icon);
 
     /// <summary>Deckkraft der halbtransparenten Füllfarben in der Werkzeugleiste.</summary>
     public const byte TranslucentFillAlpha = 0x80;
@@ -65,6 +69,7 @@ public sealed partial class EditorViewModel {
     private IReadOnlyList<OptionChoice>? colorChoices;
     private IReadOnlyList<OptionChoice>? thicknessChoices;
     private IReadOnlyList<OptionChoice>? fontSizeChoices;
+    private IReadOnlyList<OptionChoice>? fixedFontSizeChoices;
     private IReadOnlyList<OptionChoice>? blockSizeChoices;
     private IReadOnlyList<OptionChoice>? blurRadiusChoices;
     private IReadOnlyList<OptionChoice>? stampSizeChoices;
@@ -79,6 +84,9 @@ public sealed partial class EditorViewModel {
     private ICommand? deleteSelectedCommand;
     private ICommand? increaseStampNumberCommand;
     private ICommand? decreaseStampNumberCommand;
+    private ICommand? toggleTextModeCommand;
+    // zuletzt benutztes Text-Werkzeug: Taste T wählt es, wenn gerade keins der beiden aktiv ist
+    private string lastTextToolKey = TextTool.ToolKey;
     // vom Standard (größte vorhandene + 1) abweichende Nummer des nächsten Stempels; nicht Teil von Rückgängig
     private int? nextStampNumber;
 
@@ -121,6 +129,16 @@ public sealed partial class EditorViewModel {
         if(tool == null) return false;
         SelectTool(tool);
         return true;
+    }
+
+    /// <summary>
+    /// Werkzeug zum Tastenkürzel wählen (<see cref="ToolShortcuts"/>). Die Taste der Text-Werkzeuge (T) gilt für beide:
+    /// Ist eins aktiv, wechselt sie zum anderen; sonst wählt sie das zuletzt benutzte (anfangs „Fixe Schriftgröße“).
+    /// </summary>
+    public bool SelectToolForShortcut(string key) {
+        if(key != TextTool.ToolKey && key != TextBoxTool.ToolKey) return SelectToolByKey(key);
+        if(activeTool is TextToolBase active) return SelectToolByKey(active is TextBoxTool ? TextTool.ToolKey : TextBoxTool.ToolKey);
+        return SelectToolByKey(lastTextToolKey);
     }
 
     /// <summary>
@@ -234,7 +252,7 @@ public sealed partial class EditorViewModel {
         if(editingText == null) return;
         editingText.Text = text;
         // automatische Schriftgröße: die Anzeige in der Werkzeugleiste folgt dem Text
-        if(editingText.AutoFontSize && TextLayout.IsField(editingText)) OnPropertyChanged(nameof(CurrentFontSizeText));
+        if(editingText.AutoFontSize && TextLayout.IsField(editingText)) notifyFontSizeText();
     }
 
     /// <summary>Wird gerade die Größe des bearbeiteten Textfelds gezogen?</summary>
@@ -273,8 +291,13 @@ public sealed partial class EditorViewModel {
         editingText.Width = resized.Width;
         editingText.Height = resized.Height;
         TextEditChanged?.Invoke(this, EventArgs.Empty);
-        if(editingText.AutoFontSize) OnPropertyChanged(nameof(CurrentFontSizeText));
+        if(editingText.AutoFontSize) notifyFontSizeText();
         NotifyOverlayChanged();
+    }
+
+    private void notifyFontSizeText() {
+        OnPropertyChanged(nameof(CurrentFontSizeText));
+        OnPropertyChanged(nameof(CurrentFontSizeDisplayText));
     }
 
     private void endEditingResize() {
@@ -332,9 +355,17 @@ public sealed partial class EditorViewModel {
     public IReadOnlyList<OptionChoice> ThicknessChoices => thicknessChoices ??= ToolOptions.Thicknesses
         .Select(t => new OptionChoice(OptionKind.Thickness, t, formatPixels(t))).ToList();
 
-    /// <summary>„Auto“ und die festen Schriftgrößen.</summary>
-    public IReadOnlyList<OptionChoice> FontSizeChoices => fontSizeChoices ??= new[] { new OptionChoice(OptionKind.AutoFontSize, true, Strings.FontSizeAuto) }
-        .Concat(ToolOptions.FontSizes.Select(s => new OptionChoice(OptionKind.FontSize, s, formatPixels(s)))).ToList();
+    /// <summary>
+    /// Schriftgrößen im Menü: bei einem festen Feld bzw. dem Werkzeug „Fixe Textbox“ „Auto“ und die festen Größen, sonst
+    /// (freier Text, „Fixe Schriftgröße“) nur die festen Größen.
+    /// </summary>
+    public IReadOnlyList<OptionChoice> FontSizeChoices {
+        get {
+            fixedFontSizeChoices ??= ToolOptions.FontSizes.Select(s => new OptionChoice(OptionKind.FontSize, s, formatPixels(s))).ToList();
+            if(!isTextBoxOptionTarget) return fixedFontSizeChoices;
+            return fontSizeChoices ??= new[] { new OptionChoice(OptionKind.AutoFontSize, true, Strings.FontSizeAuto) }.Concat(fixedFontSizeChoices).ToList();
+        }
+    }
 
     /// <summary>Die 9 Ausrichtungen zeilenweise (für das 3×3-Raster).</summary>
     public IReadOnlyList<OptionChoice> TextAlignmentChoices => textAlignmentChoices ??= TextAlignments.All
@@ -392,6 +423,33 @@ public sealed partial class EditorViewModel {
     public bool ShowFontSizeOption => isTarget(AnnotationTypes.Text);
 
     public bool ShowTextAlignmentOption => isTarget(AnnotationTypes.Text);
+
+    /// <summary>
+    /// Der Wechsel-Knopf (freier Text ↔ festes Feld, ab 0.17) steht immer bei den Text-Optionen; wirksam ist er nur bei
+    /// einem ausgewählten bzw. gerade bearbeiteten Text (<see cref="CanToggleTextMode"/>), sonst ausgegraut.
+    /// </summary>
+    public bool ShowTextModeOption => isTarget(AnnotationTypes.Text);
+
+    public bool CanToggleTextMode => optionTargetAnnotation is TextAnnotation;
+
+    /// <summary>„Fixe Schriftgröße“ ↔ „Fixe Textbox“ für den ausgewählten bzw. bearbeiteten Text.</summary>
+    public ICommand ToggleTextModeCommand => toggleTextModeCommand ??= new RelayCommand(() => ToggleTextMode(), () => CanToggleTextMode);
+
+    /// <summary>
+    /// Wechselt der Knopf zur Textbox (true) oder zum freien Text? Am Text nach dessen Modus, sonst zum jeweils anderen
+    /// Werkzeug als dem aktiven.
+    /// </summary>
+    public bool TextModeSwitchesToField => optionTargetAnnotation is TextAnnotation text ? !TextLayout.IsField(text) : activeTool is not TextBoxTool;
+
+    /// <summary>Symbol des Modus, zu dem der Knopf wechselt (wie der Knopf des entsprechenden Werkzeugs).</summary>
+    public Geometry TextModeIcon => TextModeSwitchesToField ? textBoxToolIcon : textToolIcon;
+
+    public string TextModeToolTip {
+        get {
+            if(!CanToggleTextMode) return Strings.OptionTextModeNone;
+            return TextModeSwitchesToField ? Strings.OptionTextModeToBox : Strings.OptionTextModeToFree;
+        }
+    }
 
     public bool ShowBlockSizeOption => isTarget(AnnotationTypes.Pixelate);
 
@@ -497,23 +555,50 @@ public sealed partial class EditorViewModel {
 
     /// <summary>
     /// Automatische Schriftgröße aktiv? Am Text nur bei einem festen Feld (freier Text hat immer eine feste Größe),
-    /// sonst die Einstellung für neue Textfelder.
+    /// sonst beim Werkzeug „Fixe Textbox“ dessen Einstellung (bei „Fixe Schriftgröße“ nie).
     /// </summary>
-    public bool IsAutoFontSizeActive => optionTargetAnnotation is TextAnnotation text ? text.AutoFontSize && TextLayout.IsField(text) : Options.TextAutoFontSize;
+    public bool IsAutoFontSizeActive {
+        get {
+            if(optionTargetAnnotation is TextAnnotation text) return text.AutoFontSize && TextLayout.IsField(text);
+            return activeTool is TextBoxTool && Options.TextBoxAutoFontSize;
+        }
+    }
 
-    /// <summary>Anzeige im Knopf: feste Größe, „Auto“ bzw. am Textfeld „Auto (wirksame Größe)“.</summary>
+    /// <summary>Anzeige: feste Größe, „Auto“ bzw. am Textfeld „Auto (wirksame Größe)“.</summary>
     public string CurrentFontSizeText {
         get {
             if(optionTargetAnnotation is TextAnnotation text) {
                 if(!IsAutoFontSizeActive) return formatPixels(text.FontSize);
                 return Strings.Format(Strings.FontSizeAutoValue, formatPixels(TextLayout.GetEffectiveFontSize(text)));
             }
-            return Options.TextAutoFontSize ? Strings.FontSizeAuto : formatPixels(Options.FontSize);
+            return IsAutoFontSizeActive ? Strings.FontSizeAuto : formatPixels(fixedFontSizeOption);
+        }
+    }
+
+    /// <summary>
+    /// Anzeige im Knopf (ab 0.17 kompakter, damit der Wechsel-Knopf in den Optionsplatz passt): wie
+    /// <see cref="CurrentFontSizeText"/>, aber „Auto“ und wirksame Größe in zwei Zeilen.
+    /// </summary>
+    public string CurrentFontSizeDisplayText {
+        get {
+            if(optionTargetAnnotation is TextAnnotation text && IsAutoFontSizeActive) return Strings.FontSizeAuto + "\n" + formatPixels(TextLayout.GetEffectiveFontSize(text));
+            return CurrentFontSizeText;
         }
     }
 
     /// <summary>Feste Schriftgröße als Zahl (Vorbelegung der eigenen Eingabe).</summary>
-    public string CurrentFontSizeValueText => formatNumber(optionTargetAnnotation is TextAnnotation text ? text.FontSize : Options.FontSize);
+    public string CurrentFontSizeValueText => formatNumber(optionTargetAnnotation is TextAnnotation text ? text.FontSize : fixedFontSizeOption);
+
+    /// <summary>
+    /// Gelten die Schrift-Optionen einem festen Feld (bzw. dem Werkzeug „Fixe Textbox“)? Ein ausgewählter oder bearbeiteter
+    /// Text entscheidet nach seinem Modus, sonst das aktive Werkzeug. Danach richten sich „Auto“ im Menü und welcher der
+    /// beiden getrennt gemerkten Werte (<see cref="ToolOptions.FontSize"/> bzw. <see cref="ToolOptions.TextBoxFontSize"/>)
+    /// angezeigt und geändert wird.
+    /// </summary>
+    private bool isTextBoxOptionTarget => optionTargetAnnotation is TextAnnotation text ? TextLayout.IsField(text) : activeTool is TextBoxTool;
+
+    /// <summary>Gemerkte feste Schriftgröße für das Ziel der Optionen (siehe <see cref="isTextBoxOptionTarget"/>).</summary>
+    private double fixedFontSizeOption => isTextBoxOptionTarget ? Options.TextBoxFontSize : Options.FontSize;
 
     public string CurrentTextAlignment => TextAlignments.Normalize(optionTargetAnnotation is TextAnnotation text ? text.Alignment : Options.TextAlignment, TextAlignments.TopLeft);
 
@@ -545,8 +630,8 @@ public sealed partial class EditorViewModel {
     /// <summary>Platzhalter für Pixelwerte (Strichstärke, Blockgröße, Radius, Stempelgröße – alle zweistellig).</summary>
     public string PixelValueSample => formatPixels(88);
 
-    /// <summary>Platzhalter für die Schriftgröße („Auto (888,8 px)“).</summary>
-    public string FontSizeTextSample => Strings.Format(Strings.FontSizeAutoValue, formatPixels(888.8));
+    /// <summary>Platzhalter für die Schriftgröße („888,8 px“; „Auto“ steht darüber in eigener Zeile).</summary>
+    public string FontSizeTextSample => formatPixels(888.8);
 
     /// <summary>Platzhalter für die Stempelnummer (drei Ziffern, siehe <see cref="MaxStampNumber"/>).</summary>
     public string StampNumberTextSample => MaxStampNumber.ToString(CultureInfo.CurrentCulture);
@@ -603,11 +688,18 @@ public sealed partial class EditorViewModel {
         });
     }
 
-    /// <summary>Feste Schriftgröße setzen (begrenzt auf 6–400 px); schaltet die automatische Größe aus.</summary>
+    /// <summary>
+    /// Feste Schriftgröße setzen (begrenzt auf 6–400 px); schaltet die automatische Größe aus. Gemerkt getrennt für
+    /// „Fixe Schriftgröße“ und „Fixe Textbox“ (siehe <see cref="isTextBoxOptionTarget"/>).
+    /// </summary>
     public void SetFontSize(double fontSize) {
         double value = Math.Clamp(fontSize, TextLayout.MinFontSize, TextLayout.MaxFontSize);
-        Options.FontSize = value;
-        Options.TextAutoFontSize = false;
+        if(isTextBoxOptionTarget) {
+            Options.TextBoxFontSize = value;
+            Options.TextBoxAutoFontSize = false;
+        } else {
+            Options.FontSize = value;
+        }
         changeTarget(a => {
             if(a is TextAnnotation text) {
                 text.FontSize = value;
@@ -617,13 +709,30 @@ public sealed partial class EditorViewModel {
     }
 
     /// <summary>
-    /// Automatische Schriftgröße einschalten: für neue Textfelder und am festen Feld (freier Text behält seine feste Größe).
+    /// Automatische Schriftgröße einschalten: am festen Feld und für neue Felder von „Fixe Textbox“. Bei freiem Text bzw.
+    /// „Fixe Schriftgröße“ (dort gibt es „Auto“ nicht) ändert sich nichts.
     /// </summary>
     public void SetAutoFontSize() {
-        Options.TextAutoFontSize = true;
+        if(!isTextBoxOptionTarget) return;
+        Options.TextBoxAutoFontSize = true;
         changeTarget(a => {
             if(a is TextAnnotation text && TextLayout.IsField(text)) text.AutoFontSize = true;
         });
+    }
+
+    /// <summary>
+    /// Ausgewählten bzw. bearbeiteten Text zwischen freiem Text und festem Feld umwandeln (optisch neutral, siehe
+    /// <see cref="TextModeSwitch"/>): beim ausgewählten Text ein Rückgängig-Schritt, während der Bearbeitung Teil des
+    /// Schritts beim Übernehmen. Das aktive Werkzeug bleibt. False, wenn es keinen Text dafür gibt.
+    /// </summary>
+    public bool ToggleTextMode() {
+        if(!CanToggleTextMode) return false;
+        changeTarget(a => {
+            if(a is TextAnnotation text) TextModeSwitch.Toggle(text);
+        });
+        // Rahmen und Anfasser des bearbeiteten Felds erscheinen bzw. verschwinden
+        if(editingText != null) NotifyOverlayChanged();
+        return true;
     }
 
     /// <summary>
@@ -794,6 +903,7 @@ public sealed partial class EditorViewModel {
         Tools.Add(new ToolItem(new ArrowTool(this)));
         Tools.Add(new ToolItem(new FreehandTool(this)));
         Tools.Add(new ToolItem(new TextTool(this)));
+        Tools.Add(new ToolItem(new TextBoxTool(this)));
         Tools.Add(new ToolItem(new HighlightTool(this)));
         Tools.Add(new ToolItem(new PixelateTool(this)));
         Tools.Add(new ToolItem(new BlurTool(this)));
@@ -828,8 +938,8 @@ public sealed partial class EditorViewModel {
 
     private void endOnSelectedObject(PointerInput input) {
         bool clicked = selectedObject.Up(input);
-        // Text-Werkzeug: ein Klick (ohne Ziehen) auf den ausgewählten Text öffnet ihn wie jeden anderen Text zum Bearbeiten
-        if(clicked && activeTool is TextTool && SelectedAnnotation is TextAnnotation text) BeginTextEdit(text, false);
+        // Text-Werkzeuge: ein Klick (ohne Ziehen) auf den ausgewählten Text öffnet ihn wie jeden anderen Text zum Bearbeiten
+        if(clicked && activeTool is TextToolBase && SelectedAnnotation is TextAnnotation text) BeginTextEdit(text, false);
     }
 
     /// <summary>
@@ -842,10 +952,10 @@ public sealed partial class EditorViewModel {
     }
 
     /// <summary>
-    /// Doppelklick auf einen Text öffnet dessen Bearbeitung (in „Auswahl“, „Bereich“ und „Text“).
+    /// Doppelklick auf einen Text öffnet dessen Bearbeitung (in „Auswahl“, „Bereich“ und den beiden Text-Werkzeugen).
     /// </summary>
     private bool tryEditTextAt(PointerInput input) {
-        if(!isSelectingTool(activeTool) && activeTool is not TextTool) return false;
+        if(!isSelectingTool(activeTool) && activeTool is not TextToolBase) return false;
         if(HitTestAnnotation(input) is not TextAnnotation text) return false;
         activeTool.CancelGesture();
         BeginTextEdit(text, false);
@@ -932,6 +1042,12 @@ public sealed partial class EditorViewModel {
         foreach(string name in optionProperties) OnPropertyChanged(name);
         // Auswahl kann sich geändert haben: „Objekt löschen“ (CanExecute) neu prüfen lassen
         CommandManager.InvalidateRequerySuggested();
+    }
+
+    private static Geometry createIcon(string data) {
+        Geometry icon = Geometry.Parse(data);
+        icon.Freeze();
+        return icon;
     }
 
     private static string formatPixels(double value) {

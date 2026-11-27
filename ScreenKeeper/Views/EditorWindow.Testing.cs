@@ -75,6 +75,11 @@ public partial class EditorWindow {
         if(!viewModel.IsTextEditing) throw new InvalidOperationException("Das Text-Werkzeug hat keine Bearbeitung geöffnet.");
         viewModel.UpdateEditingText("Test 123");
         viewModel.CommitTextEdit();
+        // „Fixe Textbox“ (ab 0.17): Klick legt ein Feld in Standardgröße an
+        testClick(TextBoxTool.ToolKey, origin(1, 2));
+        if(viewModel.EditingText == null || !TextLayout.IsField(viewModel.EditingText)) throw new InvalidOperationException("Das Werkzeug „Fixe Textbox“ hat kein Feld geöffnet.");
+        viewModel.UpdateEditingText("Feld");
+        viewModel.CommitTextEdit();
 
         PixelPoint highlight = origin(1, 1);
         testDrag(HighlightTool.ToolKey, highlight, offset(highlight, size, size / 3), ModifierKeys.None);
@@ -111,7 +116,7 @@ public partial class EditorWindow {
             Log.Error(new InvalidOperationException(message), message);
             Console.Error.WriteLine(message);
         }
-        // 12 neue Objekte (2 Stempel) + Füllfarbe + 5 Linienenden + Verschieben + Größe ändern
+        // 13 neue Objekte (2 Stempel, 2 Texte) + Füllfarbe + 5 Linienenden + Verschieben + Größe ändern
         if(steps < 20) {
             TestFailed = true;
             Log.Warn($"Test: nur {steps} Rückgängig-Schritte (erwartet mindestens 20)");

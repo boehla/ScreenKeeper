@@ -272,6 +272,7 @@ public sealed partial class EditorViewModel : ViewModelBase {
         activeTool.Deactivate();
         activeTool = tool;
         foreach(ToolItem item in Tools) item.IsActive = ReferenceEquals(item.Tool, tool);
+        if(tool is TextToolBase) lastTextToolKey = tool.Key;
         // Zeichenwerkzeuge zeigen ihre eigenen Optionen; die Objektauswahl gilt nur für „Auswahl“ und „Bereich“
         if(!isSelectingTool(tool)) selectedAnnotationId = null;
         tool.Activate();

@@ -334,9 +334,12 @@
                                       IsHitTestVisible="{Binding IsOpen, ElementName=fontSizePopup, Converter={StaticResource InverseBool}}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Style="{StaticResource Icon}" Data="M2,16 L7,4 L12,16 M4,12 H10 M13,16 L15.5,10 L18,16 M14,14 H17" />
+                                <!-- am Feld mit „Auto“ zweizeilig („Auto“ / wirksame Größe), damit der Wechsel-Knopf noch in den Platz passt -->
                                 <Grid>
                                     <TextBlock Style="{StaticResource ValueSample}" Text="{Binding FontSizeTextSample}" />
-                                    <TextBlock Style="{StaticResource ValueText}" Text="{Binding CurrentFontSizeText}" />
+                                    <TextBlock Style="{StaticResource ValueSample}" Text="{loc:Str FontSizeAuto}" />
+                                    <TextBlock Style="{StaticResource ValueText}" Text="{Binding CurrentFontSizeDisplayText}"
+                                               LineHeight="14" LineStackingStrategy="BlockLineHeight" />
                                 </Grid>
                             </StackPanel>
                         </ToggleButton>
@@ -371,6 +374,14 @@
                             </Border>
                         </Popup>
                     </Grid>
+                    <!--
+                        Ausgewählten bzw. bearbeiteten Text umwandeln (fixe Schriftgröße ↔ fixe Textbox); Symbol und Tooltip zeigen,
+                        wohin es geht. Ohne Text ausgegraut statt ausgeblendet, damit sich die Leiste nicht ändert.
+                    -->
+                    <Button Style="{StaticResource ToolbarButton}" Command="{Binding ToggleTextModeCommand}" ToolTip="{Binding TextModeToolTip}"
+                            Visibility="{Binding ShowTextModeOption, Converter={StaticResource BoolToVisibility}}">
+                        <Path Style="{StaticResource Icon}" Data="{Binding TextModeIcon}" />
+                    </Button>
                     <Grid Visibility="{Binding ShowBlockSizeOption, Converter={StaticResource BoolToVisibility}}">
                         <ToggleButton x:Name="blockSizeButton" Style="{StaticResource MenuButton}" ToolTip="{loc:Str OptionBlockSize}"
                                       IsChecked="{Binding IsOpen, ElementName=blockSizePopup}"

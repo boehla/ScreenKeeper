@@ -123,8 +123,8 @@ public class ToolbarLayoutTests {
             Rect selection = new Rect(700, 300, 300, 200);
             Point expectedPosition = ToolbarPlacement.Place(selection, expectedSize, monitor, 10);
             output.WriteLine($"Leiste {expectedSize.Width} × {expectedSize.Height}, Optionsplatz {slot.DesiredSize.Width}, {expectedButtons.Count} feste Knöpfe");
-            // 28 ab 0.15 (Werkzeug „Text auswählen“)
-            Assert.Equal(28, expectedButtons.Count);
+            // 28 ab 0.15 (Werkzeug „Text auswählen“), 29 ab 0.17 („Fixe Textbox“)
+            Assert.Equal(29, expectedButtons.Count);
 
             double widestOptions = 0;
             string widestState = "";
@@ -157,7 +157,20 @@ public class ToolbarLayoutTests {
             check("Text 12 px");
             vm.SetAutoFontSize();
             check("Text Auto");
+            // ab 0.17: Wechsel-Knopf in den Text-Optionen, Feld mit „Auto“ (zweizeilige Anzeige)
+            Assert.True(vm.ToggleTextMode());
+            Assert.True(vm.IsAutoFontSizeActive);
+            check("Text als Feld (Auto)");
+            vm.SetFontSize(400);
+            check("Feld 400 px");
+            Assert.True(vm.ToggleTextMode());
+            check("Feld wieder frei");
             vm.CommitTextEdit();
+            drag(vm, TextBoxTool.ToolKey, 200, 150, 380, 280);
+            vm.UpdateEditingText("Feld");
+            check("Textbox in Bearbeitung");
+            vm.CommitTextEdit();
+            check("Textbox ausgewählt");
 
             // ausgewählte Objekte
             drag(vm, RectangleTool.ToolKey, 20, 20, 80, 60);
@@ -245,6 +258,14 @@ public class ToolbarLayoutTests {
             Assert.True(vm.SelectToolByKey(TextTool.ToolKey));
             double textWidth = width();
             vm.SetFontSize(12);
+            Assert.Equal(textWidth, width());
+            vm.SetFontSize(400);
+            Assert.Equal(textWidth, width());
+            vm.SetAutoFontSize();
+            Assert.Equal(textWidth, width());
+
+            // ab 0.17: „Fixe Textbox“ hat dieselben Optionen wie „Fixe Schriftgröße“, auch mit „Auto“
+            Assert.True(vm.SelectToolByKey(TextBoxTool.ToolKey));
             Assert.Equal(textWidth, width());
             vm.SetFontSize(400);
             Assert.Equal(textWidth, width());
