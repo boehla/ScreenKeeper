@@ -106,6 +106,11 @@ public partial class EditorWindow : Window, IEditorHost {
             if(!closed) updateOverlay();
         }));
         toolbar.MouseEnter += (s, e) => onToolbarMouseEnter();
+        toolbar.ToolDropped += onToolDropped;
+        if(AppServices.IsInitialized) {
+            AppServices.Settings.Changed += onAppSettingsChanged;
+            Closed += (s, e) => AppServices.Settings.Changed -= onAppSettingsChanged;
+        }
         viewModel.DocumentChanged += onDocumentChanged;
         viewModel.DuplicateRequested += onDuplicateRequested;
         viewModel.CommentEditRequested += onCommentEditRequested;
@@ -457,10 +462,7 @@ public partial class EditorWindow : Window, IEditorHost {
     /// </summary>
     private void placeToolbar(PixelRect? displayed, Rect? selectionView) {
         toolbar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        int monitor = displayed.HasValue
-            ? SelectionGeometry.FindMonitorIndex(document.Monitors, displayed.Value)
-            : SelectionGeometry.FindPrimaryMonitorIndex(document.Monitors);
-        Rect bounds = getMonitorView(monitor);
+        Rect bounds = getMonitorView(getToolbarMonitor(displayed));
         // Strg hält die Leiste fest: nur so erreicht man sie beim Werkzeug „Bereich“ ohne Bereich
         bool canEvade = toolbarEvades && !isControlDown;
         toolbarFlipped = ToolbarPlacement.UpdateFlipped(toolbarFlipped, canEvade, selectionView, getMouseInViewport(), toolbar.DesiredSize, bounds, toolbarGap, toolbarEvadeMargin);
@@ -488,8 +490,63 @@ public partial class EditorWindow : Window, IEditorHost {
     /// </summary>
     private void onToolbarMouseEnter() {
         if(!IsLoaded || !viewInitialized || closed || toolbar.Visibility != Visibility.Visible) return;
-        if(viewModel.PreviewSelection.HasValue || viewModel.HasSelection || toolbar.IsPopupOpen) return;
+        if(viewModel.PreviewSelection.HasValue || viewModel.HasSelection || toolbar.IsPopupOpen || toolbar.IsDraggingTool) return;
         placeToolbar(null, null);
+    }
+
+    /// <summary>
+    /// Werkzeug in der Leiste umgezogen: Layout ändern (die Knöpfe bauen sich neu auf), sofort speichern (nicht im
+    /// Testmodus) und die Leiste – deren Breite sich ändern kann – im Monitor halten.
+    /// </summary>
+    private void onToolDropped(object? sender, ToolDropEventArgs e) {
+        if(closed || !viewModel.DropTool(e.Key, e.Target)) return;
+        saveToolLayout();
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(keepToolbarOnMonitor));
+    }
+
+    private void saveToolLayout() {
+        if(testMode || warmUp || !AppServices.IsInitialized) return;
+        try {
+            if(viewModel.SaveToolLayout(AppServices.Settings)) Log.Info("Werkzeugleiste gespeichert");
+        } catch(Exception ex) {
+            Log.Error(ex, "Werkzeugleiste konnte nicht gespeichert werden");
+        }
+    }
+
+    /// <summary>
+    /// Einstellungen wurden gespeichert: ein von außen geändertes Layout („Werkzeugleiste zurücksetzen“, Umziehen in
+    /// einem anderen Editor) übernehmen.
+    /// </summary>
+    private void onAppSettingsChanged(object? sender, EventArgs e) {
+        if(closed || warmUp) return;
+        if(!viewModel.ApplyStoredToolLayout(AppServices.Settings.Settings)) return;
+        toolbar.CancelToolDrag();
+        toolbar.CloseToolFlyout();
+        Log.Info("Werkzeugleiste aus den Einstellungen übernommen");
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(keepToolbarOnMonitor));
+    }
+
+    /// <summary>
+    /// Nach einer Änderung der Leistenbreite: Wird die Leiste gerade bedient (Maus darüber), bleibt ihre linke Kante stehen
+    /// und sie wird nur in den Monitor geschoben (nichts springt unter der Maus weg); sonst normal platzieren.
+    /// </summary>
+    private void keepToolbarOnMonitor() {
+        if(closed || !IsLoaded || !viewInitialized || toolbar.Visibility != Visibility.Visible) return;
+        if(!toolbar.IsInUse) {
+            updateOverlay();
+            return;
+        }
+        toolbar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Rect bounds = getMonitorView(getToolbarMonitor(viewModel.DisplayedSelection));
+        Point current = new Point(Canvas.GetLeft(toolbar), Canvas.GetTop(toolbar));
+        if(double.IsNaN(current.X) || double.IsNaN(current.Y)) return;
+        setOverlayPosition(toolbar, MagnifierPlacement.ClampInto(current, toolbar.DesiredSize, bounds));
+    }
+
+    private int getToolbarMonitor(PixelRect? displayed) {
+        return displayed.HasValue
+            ? SelectionGeometry.FindMonitorIndex(document.Monitors, displayed.Value)
+            : SelectionGeometry.FindPrimaryMonitorIndex(document.Monitors);
     }
 
     private void updateMagnifier() {

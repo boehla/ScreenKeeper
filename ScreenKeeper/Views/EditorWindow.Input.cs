@@ -210,6 +210,14 @@ public partial class EditorWindow {
 
     private void onPreviewKeyDown(object sender, KeyEventArgs e) {
         updateToolbarPin();
+        // Während ein Werkzeug in der Leiste gezogen wird: Esc bricht nur das Ziehen ab (keine Esc-Stufe des Editors),
+        // andere Tasten (außer Alt-Kombinationen) wirken nicht – ein Werkzeugwechsel würde die Leiste unter der Maus ändern
+        if(toolbar.IsDraggingTool) {
+            if(e.Key == Key.System) return;
+            e.Handled = true;
+            if(e.Key == Key.Escape) toolbar.CancelToolDrag();
+            return;
+        }
         // Während der Textbearbeitung gehören alle Tasten dem Textfeld (Enter/Esc behandelt es selbst)
         if(viewModel.IsTextEditing) return;
         // ebenso während der Eingabe einer eigenen Schriftgröße in der Werkzeugleiste

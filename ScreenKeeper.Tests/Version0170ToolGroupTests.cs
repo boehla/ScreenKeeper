@@ -88,7 +88,7 @@ public class Version0170ToolGroupTests {
             Assert.Same(lines, vm.FindToolGroup(FreehandTool.ToolKey));
             Assert.Equal(ArrowTool.ToolKey, lines.Shown.Tool.Key);
             Assert.Same(lines.Shown.Icon, lines.Icon);
-            Assert.Equal(lines.Shown.ToolTip, lines.ToolTip);
+            Assert.StartsWith(lines.Shown.ToolTip, lines.ToolTip);
             Assert.Equal(new[] { LineTool.ToolKey, FreehandTool.ToolKey }, lines.FlyoutTools.Select(t => t.Tool.Key));
 
             List<string> changed = new List<string>();
@@ -96,7 +96,7 @@ public class Version0170ToolGroupTests {
             Assert.True(vm.SelectToolByKey(FreehandTool.ToolKey));
             Assert.Equal(FreehandTool.ToolKey, lines.Shown.Tool.Key);
             Assert.Same(vm.FindTool(FreehandTool.ToolKey), lines.Shown.Tool);
-            Assert.Equal(lines.Shown.ToolTip, lines.ToolTip);
+            Assert.StartsWith(lines.Shown.ToolTip, lines.ToolTip);
             // Spalte in Gruppenreihenfolge, ohne das gezeigte
             Assert.Equal(new[] { ArrowTool.ToolKey, LineTool.ToolKey }, lines.FlyoutTools.Select(t => t.Tool.Key));
             Assert.Contains(nameof(ToolGroupItem.Icon), changed);

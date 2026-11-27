@@ -17,7 +17,8 @@ namespace ScreenKeeper.Views;
 /// Die Knöpfe sind nicht fokussierbar, damit die Tastaturkürzel beim Fenster (bzw. beim Textfeld) bleiben.
 /// Auswahlmenüs (Farbe, Strichstärke …) sind Popups; ein Eintrag ruft <see cref="EditorViewModel.ApplyChoice"/> auf.
 /// Werkzeug-Gruppen (ab 0.17) klappen beim Überfahren eine Spalte aus (ebenfalls ein Popup, ohne Mausfang); sie zählt wie
-/// ein offenes Menü als „Leiste wird bedient“.
+/// ein offenes Menü als „Leiste wird bedient“. Werkzeug-Knöpfe lassen sich per Gedrückthalten umziehen
+/// (<c>EditorToolbar.ToolDrag.cs</c>); auch das zählt als „wird bedient“.
 /// Einzige Ausnahme ist die Eingabe einer eigenen Schriftgröße: danach gibt <see cref="FocusReturnRequested"/> den
 /// Fokus zurück (an das Textfeld bzw. das Fenster).
 /// </summary>
@@ -71,9 +72,13 @@ public partial class EditorToolbar : UserControl {
         };
         // versteckt (z. B. beim Bereich-Aufziehen) oder Editor nicht mehr aktiv: Spalte zu
         IsVisibleChanged += (s, e) => {
-            if(!IsVisible) CloseToolFlyout();
+            if(!IsVisible) {
+                CancelToolDrag();
+                CloseToolFlyout();
+            }
         };
         Loaded += (s, e) => attachHostWindow();
+        attachToolDrag();
     }
 
     /// <summary>Das Menü der Schriftgröße (mit Eingabefeld) wurde geschlossen: Tastaturfokus zurückgeben.</summary>
@@ -86,7 +91,7 @@ public partial class EditorToolbar : UserControl {
     /// Wird die Leiste gerade bedient (Maus darüber oder ein Menü offen)? Dann bleibt sie stehen, damit kein Knopf unter
     /// der Maus wegrutscht (z. B. wenn „Rückgängig“ den Bereich ändert).
     /// </summary>
-    public bool IsInUse => IsMouseOver || IsPopupOpen;
+    public bool IsInUse => IsMouseOver || IsPopupOpen || IsDraggingTool;
 
     /// <summary>Ist gerade ein Auswahlmenü oder die Spalte einer Werkzeug-Gruppe offen?</summary>
     public bool IsPopupOpen => popups.Any(p => p.IsOpen) || toolFlyout.IsOpen;
@@ -111,6 +116,7 @@ public partial class EditorToolbar : UserControl {
 
     /// <summary>Alle Auswahlmenüs und die Werkzeug-Spalte schließen (z. B. wenn die Leiste versteckt wird).</summary>
     public void ClosePopups() {
+        CancelToolDrag();
         foreach(Popup popup in popups) popup.IsOpen = false;
         CloseToolFlyout();
     }
@@ -129,6 +135,7 @@ public partial class EditorToolbar : UserControl {
     // eigenen Handlern, damit Mausgesten (Gedrückthalten → Ziehen zum Umziehen) an beide gehängt werden können.
 
     private void onGroupButtonMouseEnter(object sender, MouseEventArgs e) {
+        if(IsDraggingTool) return;
         if(sender is not Button button) return;
         if(ReferenceEquals(button, flyoutOwner)) {
             flyoutCloseTimer.Stop();
@@ -143,6 +150,7 @@ public partial class EditorToolbar : UserControl {
     }
 
     private void onGroupButtonMouseLeave(object sender, MouseEventArgs e) {
+        if(IsDraggingTool) return;
         if(ReferenceEquals(sender, flyoutPending)) {
             flyoutOpenTimer.Stop();
             flyoutPending = null;
@@ -151,10 +159,12 @@ public partial class EditorToolbar : UserControl {
     }
 
     private void onFlyoutMouseEnter(object sender, MouseEventArgs e) {
+        if(IsDraggingTool) return;
         flyoutCloseTimer.Stop();
     }
 
     private void onFlyoutMouseLeave(object sender, MouseEventArgs e) {
+        if(IsDraggingTool) return;
         if(toolFlyout.IsOpen) restartCloseTimer();
     }
 
@@ -165,6 +175,10 @@ public partial class EditorToolbar : UserControl {
 
     private void onFlyoutOpenTick(object? sender, EventArgs e) {
         flyoutOpenTimer.Stop();
+        if(IsDraggingTool) {
+            onDragFlyoutOpenTick();
+            return;
+        }
         Button? button = flyoutPending;
         flyoutPending = null;
         // nicht, während eine Maustaste gedrückt ist (Klick bzw. später Ziehen) oder die Leiste nicht zu sehen ist
@@ -174,6 +188,10 @@ public partial class EditorToolbar : UserControl {
 
     private void onFlyoutCloseTick(object? sender, EventArgs e) {
         flyoutCloseTimer.Stop();
+        if(IsDraggingTool) {
+            onDragFlyoutCloseTick();
+            return;
+        }
         if(flyoutOwner?.IsMouseOver == true || toolFlyoutPanel.IsMouseOver) return;
         CloseToolFlyout();
     }
@@ -227,6 +245,7 @@ public partial class EditorToolbar : UserControl {
     }
 
     private void onHostWindowDeactivated(object? sender, EventArgs e) {
+        CancelToolDrag();
         CloseToolFlyout();
     }
 

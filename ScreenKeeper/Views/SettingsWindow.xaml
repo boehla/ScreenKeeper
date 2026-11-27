@@ -316,6 +316,10 @@
 
                         <TextBlock Style="{StaticResource Section}" Text="{loc:Str SettingsCursor}" />
                         <CheckBox Content="{loc:Str SettingsCursorVisible}" IsChecked="{Binding CursorVisible}" />
+
+                        <TextBlock Style="{StaticResource Section}" Text="{loc:Str SettingsToolbar}" />
+                        <Button HorizontalAlignment="Left" Padding="10,3" Content="{loc:Str SettingsToolbarReset}" Command="{Binding ResetToolbarCommand}" />
+                        <TextBlock Style="{StaticResource Info}" Text="{loc:Str SettingsToolbarResetHint}" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

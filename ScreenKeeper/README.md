@@ -172,7 +172,19 @@ Die Werkzeugleiste enthält links die Werkzeuge, dann „Objekt löschen“ (ohn
 in einem Platz fester Breite die Optionen des aktiven Werkzeugs bzw. des ausgewählten Objekts, danach die übrigen
 Knöpfe. Optionen, die nur bei einer Auswahl wirken (Stempelnummer „−“/„+“, Maus ein-/ausblenden), sind sonst
 ausgegraut statt ausgeblendet. So ist die Leiste immer gleich breit und kein Knopf rutscht unter der Maus weg; solange
-die Maus über der Leiste ist, bleibt sie stehen. Alle Zeichnungen bleiben einzelne Objekte und lassen sich jederzeit auswählen, verschieben, in der Größe
+die Maus über der Leiste ist, bleibt sie stehen.
+
+Ab 0.17 sind die Werkzeuge in **Gruppen** zusammengefasst (Standard: Bereich · Auswahl · Rechteck/Ellipse ·
+Pfeil/Linie/Freihand · Textmarker · Fixe Schriftgröße/Fixe Textbox · Verpixeln/Weichzeichnen · Stempel/Virtuelle Maus
+· Text auswählen). Ein Knopf mit Dreieck klappt beim Überfahren eine Spalte mit den übrigen Werkzeugen der Gruppe aus;
+der Knopf zeigt immer das zuletzt gewählte Werkzeug (wird gemerkt), Tastenkürzel wirken direkt auf jedes Werkzeug.
+**Umsortieren:** einen Werkzeug-Knopf (auch in der Spalte) ca. 0,4 s gedrückt halten, bis das Symbol am Zeiger hängt,
+dann auf einen anderen Knopf ziehen (wird Teil dieser Gruppe; in der ausgeklappten Spalte zeigt ein Strich die Stelle),
+zwischen zwei Knöpfe (eigener Knopf) oder aus einer Gruppe heraus ins Bild (eigener Knopf neben der Gruppe). Esc oder
+Rechtsklick brechen ab. Das Layout wird sofort gespeichert; Einstellungen → Editor → „Werkzeugleiste zurücksetzen“
+stellt die ursprüngliche Aufteilung wieder her.
+
+Alle Zeichnungen bleiben einzelne Objekte und lassen sich jederzeit auswählen, verschieben, in der Größe
 ändern und löschen – auch Tage später aus der gespeicherten Aufnahme. Das Original-PNG wird nie verändert.
 
 | Werkzeug | Taste | Bedienung |
@@ -182,7 +194,8 @@ die Maus über der Leiste ist, bleibt sie stehen. Alle Zeichnungen bleiben einze
 | Rechteck, Ellipse | R, E | aufziehen (Shift: Quadrat/Kreis); Rahmenfarbe, Strichstärke, Füllfarbe |
 | Linie, Pfeil | L, A | vom Anfang zum Ende ziehen (Shift: 45°-Raster); Farbe, Strichstärke, Anfang, Ende |
 | Freihand | F | zeichnen; Farbe, Strichstärke, Glätten, Anfang, Ende |
-| Text | T | klicken = freier Text, Feld aufziehen = festes Textfeld (Shift: Quadrat), dann tippen; Schriftgröße (Auto, Liste oder eigene Eingabe), Ausrichtung, Farbe, Hintergrund |
+| Text – Fixe Schriftgröße | T | klicken = freier Text, der mit dem Inhalt wächst (aufziehen legt nur die Umbruchbreite fest), dann tippen; feste Schriftgröße (Liste oder eigene Eingabe), Ausrichtung horizontal, Farbe, Hintergrund |
+| Text – Fixe Textbox | T (schaltet zwischen beiden um) | Feld aufziehen (Shift: Quadrat; Klick = Feld 240 × 80), dann tippen; Schriftgröße Auto (Standard) oder fest, Ausrichtung 3×3, Farbe, Hintergrund; ein Knopf in den Optionen wandelt einen Text in den anderen Modus um |
 | Textmarker | H | Rechteck aufziehen (Standard Gelb); färbt wie ein echter Marker: Text darunter bleibt dunkel |
 | Verpixeln | P | Rechteck aufziehen; Blockgröße |
 | Weichzeichnen | B | Rechteck aufziehen; Stärke |

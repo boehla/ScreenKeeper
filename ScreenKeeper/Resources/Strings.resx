@@ -1046,6 +1046,21 @@ Mit dieser Einstellung setzt ScreenKeeper seinen Tastatur-Hook beim Aktivieren d
   <data name="StampPreviewKeyHintNumber" xml:space="preserve">
     <value>+/-: Nummer {0}</value>
   </data>
+  <data name="ToolGroupDragHint" xml:space="preserve">
+    <value>Gedrückt halten und ziehen: Werkzeug umsortieren</value>
+  </data>
+  <data name="SettingsToolbar" xml:space="preserve">
+    <value>Werkzeugleiste</value>
+  </data>
+  <data name="SettingsToolbarReset" xml:space="preserve">
+    <value>Werkzeugleiste zurücksetzen</value>
+  </data>
+  <data name="SettingsToolbarResetHint" xml:space="preserve">
+    <value>Werkzeuge in der Leiste lassen sich umsortieren: Knopf gedrückt halten und auf einen anderen Knopf (Gruppe) oder zwischen zwei Knöpfe ziehen. Zurücksetzen stellt die ursprüngliche Aufteilung sofort wieder her.</value>
+  </data>
+  <data name="SettingsToolbarResetDone" xml:space="preserve">
+    <value>Werkzeugleiste zurückgesetzt</value>
+  </data>
   <data name="SettingsMagnifierKeyHintsTooltip" xml:space="preserve">
     <value>Zoom und Größe der Lupe lassen sich auch direkt im Editor ändern: Mausrad (im Fenstermodus Alt+Mausrad) bzw. + und -</value>
   </data>

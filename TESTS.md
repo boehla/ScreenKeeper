@@ -19,7 +19,7 @@ Erwartet: `0 Warning(s)`, `0 Error(s)` (bzw. `0 Warnung(en)`, `0 Fehler` bei deu
 dotnet test ScreenKeeper.Tests\ScreenKeeper.Tests.csproj
 ```
 
-Erwartet: `Passed!  - Failed: 0, Passed: 526, Skipped: 0, Total: 526` (Stand 0.17 mit Werkzeug-Gruppen; 0.16.0: 497). In einer getrennten
+Erwartet: `Passed!  - Failed: 0, Passed: 538, Skipped: 0, Total: 538` (Stand 0.17.0; 0.16.0: 497). In einer getrennten
 Remotedesktop-Sitzung scheitern die drei `RenderServiceTests` `Render_FullImageIsIdentical`,
 `Render_DrawsCapturedCursorAtHotspot` und `Render_CutsRegionExactly` (kein Rendern ohne Bildschirm), ebenso
 `Version0150OcrTests.Storage_SaveNewCapture_WritesCrop_AndUpdateThumbnailRewritesIt` (rendert den Zuschnitt). Die
@@ -232,6 +232,35 @@ wenn das eigene Layout erhalten bleiben soll):
    `settings.json` enthält `toolGroups` mit `"shown": "ellipse"` bzw. `"freehand"`. `toolGroups` von Hand verderben
    (z. B. `"toolGroups": 5` oder unbekannte Keys): Leiste mit Standard bzw. bereinigtem Layout, die übrigen
    Einstellungen bleiben erhalten, keine `settings.json.broken`.
+
+**Werkzeuge umziehen und zurücksetzen** (ab 0.17, frische Aufnahme per Druck; vorher `settings.json` sichern):
+
+1. Tooltip von „Rechteck“ (Gruppe mit Spalte): zweite Zeile „Gedrückt halten und ziehen: Werkzeug umsortieren“;
+   Textmarker, Bereich und die Knöpfe in einer Spalte ohne diese Zeile.
+2. Kurzer Klick auf „Textmarker“ (auch mit leichtem Verrutschen, auch 0,3 s gedrückt): Werkzeug wird aktiv wie bisher.
+   0,4 s ruhig halten: ein größeres, halbtransparentes Symbol hängt am Zeiger, der Knopf ist abgedunkelt; sofort an
+   derselben Stelle loslassen: nichts ändert sich, kein Werkzeugwechsel.
+3. „Textmarker“ abheben und auf die Mitte von „Rechteck“ ziehen: weißer Rahmen um „Rechteck“, die Spalte klappt aus;
+   Loslassen auf dem Knopf: Leiste einen Knopf schmaler, Spalte von „Rechteck“ = Ellipse, Textmarker; aktives
+   Werkzeug unverändert (nicht Textmarker). In die Spalte fahren: waagrechter Strich zwischen bzw. über/unter den
+   Einträgen; an einer Stelle loslassen → Reihenfolge entsprechend (nächstes Überfahren prüfen).
+4. „Ellipse“ aus der Spalte abheben und an den Rand zwischen „Auswahl“ und „Rechteck“ (äußeres Viertel eines Knopfs)
+   ziehen: senkrechter Strich; Loslassen → eigener Knopf an dieser Stelle. Ebenso ganz links an der Leistenkante und
+   direkt hinter dem letzten Werkzeug-Knopf (vor „Letzter Bereich“).
+5. „Linie“ aus der Pfeil-Spalte nach unten ins Bild ziehen und loslassen: eigener Knopf rechts neben „Pfeil“; kein
+   Strich gezeichnet, kein Bereich begonnen. „Textmarker“ (Einzel-Knopf) ins Bild bzw. auf Optionen/Rückgängig: nichts
+   ändert sich.
+6. Abbrechen: während des Ziehens Esc (Editor bleibt offen, Werkzeug bleibt), Rechtsklick, Alt+Tab – jeweils keine
+   Änderung, Abbild weg, Knopf wieder normal hell; danach normale Klicks und Kürzel funktionieren.
+7. Aktives Werkzeug (z. B. Freihand) in eine andere Gruppe ziehen: bleibt aktiv, wird dort gezeigt und ist blau.
+8. Nach jedem Umziehen (ohne den Editor zu schließen) enthält `settings.json` sofort das neue `toolGroups`; zweite
+   Aufnahme zeigt dasselbe Layout. Leiste ohne Bereich (oben mittig) und mit Bereich: nach dem Umziehen springt sie
+   nicht unter der Maus weg und ragt nicht aus dem Monitor (erst nach dem Verlassen wird sie wieder mittig gesetzt).
+9. Einstellungen → Editor → „Werkzeugleiste zurücksetzen“ (ausgegraut, solange nichts umgezogen wurde): bei offenem
+   Editor sofort 9 Standard-Knöpfe (aktives Werkzeug bleibt), Meldung „Werkzeugleiste zurückgesetzt“ unten links,
+   `toolGroups` fehlt in `settings.json`; andere ungespeicherte Eingaben im Einstellungsfenster bleiben.
+10. Ziehen in einer Spalte, die nach oben ausklappt (Leiste unten), und auf einem zweiten Monitor mit anderer
+    Skalierung: Einfügestriche und Ziele passen zur Mausposition.
 
 **Werkzeugleiste weicht beim Bereich-Wählen aus** (ab 0.14.1, frische Aufnahme per Druck, Werkzeug „Bereich“):
 

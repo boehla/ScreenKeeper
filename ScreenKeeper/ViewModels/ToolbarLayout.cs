@@ -60,6 +60,16 @@ public sealed class ToolbarLayout {
         groups = CreateDefaultGroups();
     }
 
+    /// <summary>
+    /// Unabhängige Kopie mit den gegebenen Gruppen (ohne Prüfung; z. B. zum Durchspielen eines Ablegens in
+    /// <see cref="ToolDragTargeting"/>).
+    /// </summary>
+    public static ToolbarLayout FromGroups(IEnumerable<ToolbarGroup> groups) {
+        ToolbarLayout layout = new ToolbarLayout();
+        layout.groups = groups.ToList();
+        return layout;
+    }
+
     /// <summary>Alle Werkzeuge, die ein Layout enthalten muss (in der Reihenfolge des Standard-Layouts).</summary>
     public static IReadOnlyList<string> AllToolKeys => allToolKeys;
 
@@ -137,6 +147,19 @@ public sealed class ToolbarLayout {
         result.Insert(toolbarIndex, new ToolbarGroup(new[] { key }));
         removeTool(result, toolbarIndex <= source ? source + 1 : source, key);
         return apply(result);
+    }
+
+    /// <summary>
+    /// Ein per Maus gezogenes Werkzeug ablegen (Ziel aus <see cref="ToolDragTargeting.Find"/>): Gruppe →
+    /// <see cref="MoveToGroup"/>, Lücke bzw. ins Freie → <see cref="MoveToOwnGroup"/>, kein Ziel → nichts.
+    /// </summary>
+    public bool Drop(string key, ToolDropTarget target) {
+        switch(target.Kind) {
+            case ToolDropKind.Group: return MoveToGroup(key, target.GroupIndex, target.IndexInGroup);
+            case ToolDropKind.Gap:
+            case ToolDropKind.Free: return MoveToOwnGroup(key, target.ToolbarIndex);
+        }
+        return false;
     }
 
     /// <summary>Zurück zum Standard-Layout; false, wenn es das schon ist.</summary>

@@ -132,7 +132,12 @@ Alle Services als Klassen mit Interface (`ICaptureService` usw.), ohne DI-Framew
   Änderungen nur über das Modell; das ViewModel gleicht `ToolGroups` (`ToolGroupItem`) über `Changed` ab und hält das
   aktive Werkzeug als gezeigtes (`SelectTool` → `Show`). Gespeichert als `AppSettings.ToolGroups` (nachsichtiger
   `ToolGroupsJsonConverter`). Die Spalte ist ein `Popup` (StaysOpen=True) in `EditorToolbar`, Öffnen/Schließen per
-  Hover-Timern im Code-Behind, Richtung über `ToolbarPlacement.FlyoutOpensDown`.
+  Hover-Timern im Code-Behind, Richtung über `ToolbarPlacement.FlyoutOpensDown`. Umziehen per Maus
+  (`Views\EditorToolbar.ToolDrag.cs`): Gedrückthalten per Timer an den Knopf-Vorlagen, danach Mausfang auf der Leiste,
+  Abbild als eigenes Popup; das Ziel bestimmt UI-frei `ToolDragTargeting.Find` (Knopf-Rechtecke in DIPs der Leiste rein,
+  `ToolDropTarget` raus), angewendet über `ToolbarLayout.Drop`/`EditorViewModel.DropTool`. Das Fenster speichert danach
+  sofort (`SaveToolLayout`: nur `toolGroups` ins gemeinsame `AppSettings`-Objekt, dann `Save`) und übernimmt bei
+  `ISettingsService.Changed` ein fremd geändertes Layout (`ApplyStoredToolLayout`, z. B. „Werkzeugleiste zurücksetzen“).
 
 ## Kommandozeile (für automatisierte Tests, nicht in der README bewerben)
 

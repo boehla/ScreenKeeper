@@ -1,4 +1,5 @@
 ﻿using System.Windows.Media;
+using ScreenKeeper.Resources;
 
 namespace ScreenKeeper.ViewModels.Tools;
 
@@ -34,7 +35,8 @@ public sealed class ToolGroupItem : ViewModelBase {
 
     public Geometry Icon => shown.Icon;
 
-    public string ToolTip => shown.ToolTip;
+    /// <summary>Tooltip des gezeigten Werkzeugs; bei Gruppen mit Spalte zusätzlich der Hinweis zum Umziehen.</summary>
+    public string ToolTip => HasFlyout ? $"{shown.ToolTip}\n{Strings.ToolGroupDragHint}" : shown.ToolTip;
 
     /// <summary>Mehr als ein Werkzeug: Dreieck in der Ecke, Spalte beim Überfahren.</summary>
     public bool HasFlyout => Tools.Count > 1;

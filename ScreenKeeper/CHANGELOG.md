@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.17.0
+
+- **Zwei Text-Werkzeuge:** Das bisherige Text-Werkzeug ist geteilt. **„Fixe Schriftgröße“** setzt mit einem Klick
+  freien Text, der mit dem Inhalt wächst; Aufziehen legt nur die Umbruchbreite fest; Textcursor; feste Schriftgröße
+  (kein „Auto“), Ausrichtung horizontal. **„Fixe Textbox“** zieht ein festes Feld auf (Shift = Quadrat), ein Klick
+  legt ein Feld 240 × 80 an; Fadenkreuz; Schrift standardmäßig „Auto“, Ausrichtung 3×3. Beide bearbeiten jeden
+  vorhandenen Text, egal in welchem Modus. **T** wählt das zuletzt benutzte, ist eins aktiv, wechselt T zum anderen.
+  Ein **Wechsel-Knopf** in den Text-Optionen wandelt den ausgewählten bzw. gerade bearbeiteten Text optisch neutral in
+  den anderen Modus um (ein Rückgängig-Schritt). Die Schriftgrößen werden getrennt gemerkt (`defaultFontSize` bzw.
+  `defaultTextBoxFontSize`/`defaultTextBoxAutoFontSize`; alte Einstellungen werden übernommen).
+- **Werkzeug-Gruppen:** Die Leiste zeigt statt 15 nur noch 9 Werkzeug-Knöpfe: Bereich · Auswahl · Formen
+  (Rechteck, Ellipse) · Striche (Pfeil, Linie, Freihand) · Textmarker · Text (Fixe Schriftgröße, Fixe Textbox) ·
+  Unkenntlich (Verpixeln, Weichzeichnen) · Stempel (Nummern-Stempel, Virtuelle Maus) · Text auswählen. Knöpfe mit
+  mehreren Werkzeugen tragen ein kleines Dreieck; nach ca. 0,15 s über dem Knopf klappt eine Spalte mit den übrigen
+  Werkzeugen aus (nach unten, ohne Platz nach oben), ein Klick dort aktiviert das Werkzeug. Der Knopf zeigt immer das
+  zuletzt gewählte Werkzeug der Gruppe – auch nach Tastenkürzel, Rechtsklick oder Esc – und merkt es sich über das
+  Schließen hinaus (`toolGroups` in `settings.json`, nachsichtig gelesen; fehlt beim Standard). Tastenkürzel wirken
+  weiter direkt auf jedes Werkzeug. Die Leiste ist dadurch deutlich schmaler.
+- **Werkzeuge umziehen:** Einen Werkzeug-Knopf (in der Leiste oder in einer Spalte) ca. 0,4 s gedrückt halten, bis
+  ein vergrößertes, halbtransparentes Symbol am Zeiger hängt – wie im Android-Launcher, ohne Bearbeiten-Modus; ein
+  normaler Klick bleibt ein Klick. Auf einen anderen Knopf ziehen macht das Werkzeug zum Teil dieser Gruppe (deren
+  Spalte klappt aus, ein Strich zeigt dort die Einfügestelle – so lässt sich auch innerhalb einer Gruppe umsortieren),
+  zwischen zwei Knöpfe bzw. an den Rand ergibt einen eigenen Knopf an dieser Stelle, aus einer Gruppe ins Freie einen
+  eigenen Knopf direkt daneben. Esc, Rechtsklick oder Fensterwechsel brechen ab; die Zeichenfläche bekommt vom Ziehen
+  nichts mit. Das aktive Werkzeug bleibt aktiv, das gezogene wird nicht aktiv. Jede Änderung wird sofort gespeichert.
+  Gruppen-Knöpfe mit Spalte nennen das im Tooltip.
+- **Einstellungen → Editor → „Werkzeugleiste zurücksetzen“:** stellt die ursprüngliche Aufteilung sofort wieder her
+  (auch in einem offenen Editor), mit kurzem Hinweis zum Umsortieren.
+
 ## 0.16.0
 
 - **Stempel-Vorschau:** Beim Werkzeug „Nummern-Stempel“ läuft der nächste Stempel (Nummer, Farbe und Größe wie beim

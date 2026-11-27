@@ -131,9 +131,30 @@ public sealed class SettingsViewModel : ViewModelBase {
         ClearHotkeyCommand = new RelayCommand(p => {
             if(p is string name && Enum.TryParse(name, out HotkeyAction action)) SetHotkey(action, "");
         });
+        ResetToolbarCommand = new RelayCommand(() => ResetToolbar(), () => CanResetToolbar);
     }
 
     public ISettingsHost? Host { get; set; }
+
+    /// <summary>„Werkzeugleiste zurücksetzen“ (wirkt sofort, siehe <see cref="ResetToolbar"/>).</summary>
+    public ICommand ResetToolbarCommand { get; }
+
+    /// <summary>Ist ein eigenes Werkzeug-Layout gespeichert?</summary>
+    public bool CanResetToolbar => settings.Settings.ToolGroups != null;
+
+    /// <summary>
+    /// Werkzeug-Gruppen sofort auf den Standard setzen und speichern – anders als die übrigen Werte ohne OK/Übernehmen,
+    /// weil das Layout nur hier und im Editor (per Maus) geändert wird. Ein offener Editor übernimmt es über
+    /// <see cref="ISettingsService.Changed"/>. Die übrigen, noch nicht übernommenen Eingaben im Fenster bleiben unberührt.
+    /// </summary>
+    public bool ResetToolbar() {
+        if(!CanResetToolbar) return false;
+        settings.Settings.ToolGroups = null;
+        settings.Save();
+        Log.Info("Werkzeugleiste auf Standard zurückgesetzt");
+        SavedMessage = Strings.SettingsToolbarResetDone;
+        return true;
+    }
 
     /// <summary>OK oder Abbrechen: Fenster schließen.</summary>
     public event EventHandler? CloseRequested;

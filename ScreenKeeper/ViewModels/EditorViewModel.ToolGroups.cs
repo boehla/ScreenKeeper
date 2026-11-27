@@ -6,10 +6,14 @@ namespace ScreenKeeper.ViewModels;
 
 /// <summary>
 /// Werkzeug-Gruppen der Werkzeugleiste (ab 0.17): <see cref="ToolLayout"/> ist das Modell (aus den Einstellungen geladen,
-/// beim Schließen über <see cref="StoreOptions"/> gespeichert), <see cref="ToolGroups"/> die Knöpfe dazu. Das aktive
+/// beim Umziehen sofort über <see cref="SaveToolLayout"/>, sonst beim Schließen über <see cref="StoreOptions"/>
+/// gespeichert), <see cref="ToolGroups"/> die Knöpfe dazu. Das aktive
 /// Werkzeug ist immer das gezeigte seiner Gruppe – egal, auf welchem Weg es aktiv wurde.
 /// </summary>
 public sealed partial class EditorViewModel {
+    // Layout, wie es dieser Editor zuletzt in den Einstellungen gesehen bzw. dorthin geschrieben hat
+    private List<ToolGroupSettings>? storedToolGroups;
+
     /// <summary>Layout der Werkzeug-Gruppen; Änderungen (auch das Umziehen ab Schritt 3) nur über dessen Methoden.</summary>
     public ToolbarLayout ToolLayout { get; } = new ToolbarLayout();
 
@@ -24,12 +28,45 @@ public sealed partial class EditorViewModel {
     /// <summary>Layout in die Einstellungen schreiben (null beim Standard); true, wenn sich etwas geändert hat.</summary>
     public bool StoreToolLayout(AppSettings settings) {
         List<ToolGroupSettings>? wanted = ToolLayout.ToSettings();
+        storedToolGroups = ToolGroupSettings.Copy(wanted);
         if(ToolGroupSettings.AreEqual(settings.ToolGroups, wanted)) return false;
         settings.ToolGroups = wanted;
         return true;
     }
 
+    /// <summary>
+    /// Ein per Maus gezogenes Werkzeug ablegen (Ziel aus <see cref="ToolDragTargeting.Find"/>). Das aktive Werkzeug
+    /// bleibt aktiv und das gezeigte seiner Gruppe; das gezogene wird nicht aktiv. True, wenn sich das Layout geändert hat.
+    /// </summary>
+    public bool DropTool(string key, ToolDropTarget target) {
+        if(!ToolLayout.Drop(key, target)) return false;
+        Log.Info($"Werkzeugleiste: „{key}“ umgezogen ({target.Kind}, Gruppe {target.GroupIndex}, Stelle {target.IndexInGroup}, Leiste {target.ToolbarIndex}) – {ToolLayout.Groups.Count} Knöpfe");
+        return true;
+    }
+
+    /// <summary>
+    /// Nach dem Umziehen sofort speichern: nur das Layout kommt in das gemeinsame Einstellungs-Objekt (die übrigen
+    /// Werkzeug-Optionen weiterhin erst beim Schließen), dann wird die Datei geschrieben. True, wenn gespeichert wurde.
+    /// </summary>
+    public bool SaveToolLayout(ISettingsService settings) {
+        if(!StoreToolLayout(settings.Settings)) return false;
+        settings.Save();
+        return true;
+    }
+
+    /// <summary>
+    /// Die Einstellungen wurden gespeichert: Hat jemand anderes das Layout geändert („Werkzeugleiste zurücksetzen“ oder
+    /// das Umziehen in einem anderen Editor), es übernehmen. Was dieser Editor selbst gespeichert bzw. geladen hat, zählt
+    /// nicht – so überschreibt z. B. ein Speichern der Lupe nicht das gezeigte Werkzeug. True, wenn übernommen.
+    /// </summary>
+    public bool ApplyStoredToolLayout(AppSettings settings) {
+        if(ToolGroupSettings.AreEqual(settings.ToolGroups, storedToolGroups)) return false;
+        storedToolGroups = ToolGroupSettings.Copy(settings.ToolGroups);
+        return ToolLayout.Load(settings.ToolGroups);
+    }
+
     private void initializeToolGroups(AppSettings source) {
+        storedToolGroups = ToolGroupSettings.Copy(source.ToolGroups);
         ToolLayout.Load(source.ToolGroups);
         ToolLayout.Show(activeTool.Key);
         syncToolGroups();

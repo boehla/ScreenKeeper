@@ -206,9 +206,28 @@
     <Border x:Name="toolbarFrame" Background="#F0262626" BorderBrush="#50FFFFFF" BorderThickness="1" CornerRadius="6" Padding="4">
         <StackPanel Orientation="Horizontal">
             <!--
+                Umziehen von Werkzeugen (ab 0.17, EditorToolbar.ToolDrag.cs): Hervorhebung des Ziel-Knopfs und senkrechter
+                Einfügestrich in einer Lücke. Canvas ohne eigene Breite am Anfang der Zeile (Ursprung = linke Kante der
+                Werkzeug-Knöpfe), über den Knöpfen gezeichnet, fängt keine Klicks ab.
+            -->
+            <Canvas x:Name="dragMarkers" Width="0" Panel.ZIndex="1" IsHitTestVisible="False">
+                <Border x:Name="dropHighlight" Visibility="Collapsed" BorderBrush="White" BorderThickness="2" CornerRadius="5" />
+                <Rectangle x:Name="dropGapMarker" Visibility="Collapsed" Width="3" Fill="White" RadiusX="1.5" RadiusY="1.5" />
+            </Canvas>
+            <!-- Abbild des gezogenen Werkzeugs am Zeiger: eigenes Popup, liegt so auch über einer ausgeklappten Spalte -->
+            <Popup x:Name="dragGhost" Placement="Relative" StaysOpen="True" AllowsTransparency="True" PopupAnimation="None" Focusable="False" IsHitTestVisible="False">
+                <Border Width="34" Height="34" Background="#F0262626" BorderBrush="#A0FFFFFF" BorderThickness="1" CornerRadius="4" Opacity="0.7" IsHitTestVisible="False">
+                    <Border.LayoutTransform>
+                        <ScaleTransform ScaleX="{x:Static views:EditorToolbar.DragGhostScale}" ScaleY="{x:Static views:EditorToolbar.DragGhostScale}" />
+                    </Border.LayoutTransform>
+                    <Path x:Name="dragGhostIcon" Style="{StaticResource Icon}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </Popup>
+            <!--
                 Abschnitt „tools“: ein Knopf je Werkzeug-Gruppe (ab 0.17, DataContext = ToolGroupItem) mit dem gezeigten
                 Werkzeug. Gruppen mit mehreren Werkzeugen tragen ein Dreieck in der Ecke und klappen beim Überfahren die
-                Spalte „toolFlyout“ aus. Die Breite hängt nur von der Anzahl der Gruppen ab.
+                Spalte „toolFlyout“ aus. Die Breite hängt nur von der Anzahl der Gruppen ab. Gedrückthalten zieht ein
+                Werkzeug zum Umziehen.
             -->
             <ItemsControl x:Name="tools" ItemsSource="{Binding ToolGroups}" Focusable="False">
                 <ItemsControl.ItemsPanel>
@@ -223,7 +242,10 @@
                                 Command="{Binding DataContext.SelectToolCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}"
                                 MouseEnter="onGroupButtonMouseEnter"
-                                MouseLeave="onGroupButtonMouseLeave">
+                                MouseLeave="onGroupButtonMouseLeave"
+                                PreviewMouseLeftButtonDown="onToolButtonPreviewDown"
+                                PreviewMouseMove="onToolButtonPreviewMove"
+                                PreviewMouseLeftButtonUp="onToolButtonPreviewUp">
                             <Grid Width="34" Height="34">
                                 <Path Style="{StaticResource Icon}" Data="{Binding Icon}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 <Path Data="M5,0 V5 H0 Z" Fill="#C0FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,3,3"
@@ -241,15 +263,24 @@
             <Popup x:Name="toolFlyout" Placement="Bottom" StaysOpen="True" AllowsTransparency="True" PopupAnimation="None" Focusable="False">
                 <Border x:Name="toolFlyoutPanel" Background="#F0262626" BorderBrush="#50FFFFFF" BorderThickness="1" CornerRadius="6" Padding="4"
                         MouseEnter="onFlyoutMouseEnter" MouseLeave="onFlyoutMouseLeave">
-                    <ItemsControl x:Name="toolFlyoutItems" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Style="{StaticResource ToolButton}" Margin="1,1" ToolTip="{Binding ToolTip}" Click="onFlyoutToolClick">
-                                    <Path Style="{StaticResource Icon}" Data="{Binding Icon}" />
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <Grid x:Name="toolFlyoutContent">
+                        <ItemsControl x:Name="toolFlyoutItems" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource ToolButton}" Margin="1,1" ToolTip="{Binding ToolTip}" Click="onFlyoutToolClick"
+                                            PreviewMouseLeftButtonDown="onToolButtonPreviewDown"
+                                            PreviewMouseMove="onToolButtonPreviewMove"
+                                            PreviewMouseLeftButtonUp="onToolButtonPreviewUp">
+                                        <Path Style="{StaticResource Icon}" Data="{Binding Icon}" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- waagrechter Einfügestrich beim Umziehen in die Spalte -->
+                        <Canvas IsHitTestVisible="False">
+                            <Rectangle x:Name="flyoutInsertMarker" Visibility="Collapsed" Height="3" Fill="White" RadiusX="1.5" RadiusY="1.5" />
+                        </Canvas>
+                    </Grid>
                 </Border>
             </Popup>
             <!-- Letzten Bereich übernehmen (Bereichsecken mit Rückwärtspfeil); ausgegraut mit Grund im Tooltip -->

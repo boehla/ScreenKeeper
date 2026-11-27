@@ -356,4 +356,9 @@ public static class Strings {
     public static string SettingsMagnifierKeyHintsTooltip => Get(nameof(SettingsMagnifierKeyHintsTooltip));
     public static string StampPreviewKeyHint => Get(nameof(StampPreviewKeyHint));
     public static string StampPreviewKeyHintNumber => Get(nameof(StampPreviewKeyHintNumber));
+    public static string ToolGroupDragHint => Get(nameof(ToolGroupDragHint));
+    public static string SettingsToolbar => Get(nameof(SettingsToolbar));
+    public static string SettingsToolbarReset => Get(nameof(SettingsToolbarReset));
+    public static string SettingsToolbarResetHint => Get(nameof(SettingsToolbarResetHint));
+    public static string SettingsToolbarResetDone => Get(nameof(SettingsToolbarResetDone));
 }

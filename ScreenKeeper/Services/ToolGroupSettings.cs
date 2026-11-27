@@ -13,6 +13,11 @@ public sealed class ToolGroupSettings {
     /// <summary>Werkzeug, das die Gruppe in der Leiste zeigt; null/ungültig = das erste.</summary>
     public string? Shown { get; set; }
 
+    /// <summary>Tiefe Kopie (null bleibt null).</summary>
+    public static List<ToolGroupSettings>? Copy(IReadOnlyList<ToolGroupSettings>? source) {
+        return source?.Select(g => new ToolGroupSettings { Tools = g.Tools.ToList(), Shown = g.Shown }).ToList();
+    }
+
     /// <summary>Gleiche Gruppen in gleicher Reihenfolge (null = Standard-Layout, nur gleich zu null)?</summary>
     public static bool AreEqual(IReadOnlyList<ToolGroupSettings>? a, IReadOnlyList<ToolGroupSettings>? b) {
         if(a == null || b == null) return a == null && b == null;
