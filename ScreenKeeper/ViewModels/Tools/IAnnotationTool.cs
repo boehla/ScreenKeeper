@@ -13,7 +13,8 @@ public interface IAnnotationTool : IEditorTool {
 
 /// <summary>
 /// Tastenkürzel der Werkzeuge (nur ohne Strg/Alt und nur, wenn gerade kein Text bearbeitet wird). T steht für beide
-/// Text-Werkzeuge; das Umschalten zwischen ihnen macht <see cref="EditorViewModel.SelectToolForShortcut"/>.
+/// Text-Werkzeuge, H (ab 0.17) für Textmarker und Marker-Stift; das Umschalten zwischen ihnen macht
+/// <see cref="EditorViewModel.SelectToolForShortcut"/>.
 /// </summary>
 public static class ToolShortcuts {
     private static readonly Dictionary<Key, string> keys = new Dictionary<Key, string> {

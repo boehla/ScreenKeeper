@@ -53,7 +53,7 @@ public class Version0170TextToolTests {
             EditorViewModel vm = create();
             List<string> keys = vm.Tools.Select(t => t.Tool.Key).ToList();
             // stabile, eindeutige Keys aller Werkzeuge (Grundlage für gespeicherte Gruppen-Layouts)
-            Assert.Equal(new[] { "region", "object", "rectangle", "ellipse", "line", "arrow", "freehand", "text", "textbox", "highlight", "pixelate", "blur", "number", "cursor", "textselect" }, keys);
+            Assert.Equal(new[] { "region", "object", "rectangle", "ellipse", "line", "arrow", "freehand", "text", "textbox", "highlight", "markerPen", "pixelate", "blur", "number", "cursor", "textselect" }, keys);
             Assert.Equal(keys.Count, keys.Distinct().Count());
             int index = keys.IndexOf(TextTool.ToolKey);
             Assert.Equal(TextBoxTool.ToolKey, keys[index + 1]);

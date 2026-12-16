@@ -53,12 +53,20 @@ public partial class EditorWindow : Window, IEditorHost {
     private bool discarded;
     // Werkzeugleiste steht unten statt oben (dem Zeiger ausgewichen, siehe ToolbarPlacement.UpdateFlipped)
     private bool toolbarFlipped;
-    // Stempel-Vorschau: zuletzt an updateCursor übergebene Eingabe, Aussehen der aktuellen Zeichnung (Mitte 0,0) und ihre Lage
-    private PointerInput? stampPreviewInput;
+    // Vorschau am Zeiger (Stempel, Marker-Stift): zuletzt an updateCursor übergebene Eingabe
+    private PointerInput? toolPreviewInput;
+    // Stempel-Vorschau: Aussehen der aktuellen Zeichnung (Mitte 0,0) und ihre Lage
     private StampPreview? stampPreviewLook;
     private readonly TranslateTransform stampPreviewTransform = new TranslateTransform();
-    // Abstand des Tastenhinweises zum Rand des Stempels (DIPs; lässt Platz für den Auswahlrahmen)
-    private const double stampHintGap = 10;
+    // Marker-Stift-Vorschau: Aussehen der aktuellen Zeichnung (Spalte 0, oben 0) und ihre Lage
+    private MarkerPenPreview? markerPenPreviewLook;
+    private readonly TranslateTransform markerPenPreviewTransform = new TranslateTransform();
+    private readonly ScaleTransform markerPenPreviewScale = new ScaleTransform();
+    // Breite des Textcursor-Balkens bzw. je Seite seiner dunklen und der hellen Kontrastkante daneben (Bildpixel, zoomen mit)
+    private const double markerPenCaretWidth = 3;
+    private const double markerPenCaretEdge = 1;
+    // Abstand des Tastenhinweises zum Rand des Stempels bzw. Stift-Balkens (DIPs; lässt Platz für den Auswahlrahmen)
+    private const double keyHintGap = 10;
 
     public EditorWindow(CaptureDocument doc, BitmapSource original, string jsonPath, EditorMode mode, long startTimestamp = 0) {
         InitializeComponent();
@@ -81,6 +89,7 @@ public partial class EditorWindow : Window, IEditorHost {
         annotationHost.Width = original.PixelWidth;
         annotationHost.Height = original.PixelHeight;
         stampPreviewHost.RenderTransform = stampPreviewTransform;
+        markerPenPreviewHost.RenderTransform = new TransformGroup { Children = { markerPenPreviewScale, markerPenPreviewTransform } };
         RefreshAnnotations();
 
         if(mode == EditorMode.Fullscreen) {
@@ -425,7 +434,7 @@ public partial class EditorWindow : Window, IEditorHost {
 
     /// <summary>
     /// Overlay (Abdunkelung, Rahmen, Anfasser, Größe), Monitor-Rahmen, Werkzeugleiste, Lupe, Hilfslinien und
-    /// Stempel-Vorschau an den aktuellen Zustand anpassen.
+    /// Vorschau am Zeiger (Stempel, Marker-Stift) an den aktuellen Zustand anpassen.
     /// </summary>
     private void updateOverlay() {
         if(!IsLoaded || !viewInitialized) return;
@@ -434,7 +443,7 @@ public partial class EditorWindow : Window, IEditorHost {
         Rect? selectionView = displayed.HasValue ? transform.ToView(displayed.Value) : null;
         selectionOverlay.Update(imageArea, selectionView, displayed, deviceScale, displayed.HasValue);
         updateMonitorFrames(displayed);
-        updateStampPreview();
+        updateToolPreview();
         annotationOverlay.Update(transform, deviceScale, viewModel.GetSelectionVisual(), viewModel.GetHiddenCursorBounds(), viewModel.ToolPreviewRect, viewModel.GetTextHighlights());
         updateTextEditorLayout();
         updateToolbar(displayed, selectionView);
@@ -580,15 +589,25 @@ public partial class EditorWindow : Window, IEditorHost {
     }
 
     /// <summary>
-    /// Vorschau des nächsten Nummern-Stempels am Zeiger (halbtransparent, in <c>surface</c>: zoomt mit, nie im Export).
-    /// Die Zeichnung wird nur bei geänderter Nummer, Farbe oder Größe neu gebaut; die Lage folgt per Transform.
+    /// Vorschau am Zeiger – Nummern-Stempel bzw. Marker-Stift (beide in <c>surface</c>: zoomen mit, nie im Export) – und
+    /// der Tastenhinweis dazu. Gleiche Bedingungen für beide: Maus frei über der Fläche, kein Verschieben der Ansicht.
     /// </summary>
-    private void updateStampPreview() {
+    private void updateToolPreview() {
         if(!IsLoaded) return;
         bool pointerFree = viewport.IsMouseOver && !isPanning && !(spaceHeld && mode == EditorMode.Windowed);
-        PointerInput input = stampPreviewInput ?? PointerInput.AtPixel(viewModel.CursorPixel, Keyboard.Modifiers);
-        StampPreview? preview = viewModel.GetStampPreview(input, pointerFree);
-        updateStampHint(preview);
+        PointerInput input = toolPreviewInput ?? PointerInput.AtPixel(viewModel.CursorPixel, Keyboard.Modifiers);
+        StampPreview? stamp = viewModel.GetStampPreview(input, pointerFree);
+        MarkerPenPreview? markerPen = viewModel.GetMarkerPenPreview(input, pointerFree);
+        updateStampPreview(stamp);
+        updateMarkerPenPreview(markerPen);
+        updateKeyHint(stamp, markerPen);
+    }
+
+    /// <summary>
+    /// Vorschau des nächsten Nummern-Stempels am Zeiger (halbtransparent).
+    /// Die Zeichnung wird nur bei geänderter Nummer, Farbe oder Größe neu gebaut; die Lage folgt per Transform.
+    /// </summary>
+    private void updateStampPreview(StampPreview? preview) {
         if(preview == null) {
             stampPreviewHost.Visibility = Visibility.Collapsed;
             return;
@@ -609,24 +628,74 @@ public partial class EditorWindow : Window, IEditorHost {
     }
 
     /// <summary>
-    /// Tastenhinweis „+/-: Nummer“ unter dem Stempel, den die Tasten gerade ändern: der ausgewählte (z. B. der gerade
-    /// gesetzte), sonst die Vorschau am Zeiger. Über dem Stempel, wenn unten kein Platz ist. Gehört zur Tastenhilfe und
-    /// ist mit ihr in den Einstellungen abschaltbar.
+    /// Vorschau des Marker-Stifts am Zeiger: schmaler senkrechter Balken wie ein Textcursor, in Markerfarbe (deckend) mit
+    /// dunkler und heller Kontrastkante links und rechts (ersetzt den Systemzeiger), genau so hoch und auf derselben Höhe wie ein Strich an dieser Stelle. Die
+    /// Zeichnung wird nur bei geänderter Farbe oder Höhe neu gebaut; die Lage folgt per Transform.
     /// </summary>
-    private void updateStampHint(StampPreview? preview) {
-        StampHintTarget? target = AppServices.Settings.Settings.ShowMagnifierKeyHints && !isPanning ? viewModel.GetStampHintTarget(preview) : null;
-        if(target == null) {
-            stampHint.Visibility = Visibility.Collapsed;
+    private void updateMarkerPenPreview(MarkerPenPreview? preview) {
+        if(preview == null) {
+            markerPenPreviewHost.Visibility = Visibility.Collapsed;
+            // ohne Balken darf der Systemzeiger nicht ausgeblendet bleiben (siehe updateCursor)
+            if(viewport.Cursor == Cursors.None) viewport.Cursor = Cursors.Cross;
             return;
         }
-        // an der halbtransparenten Vorschau ist die Nummer schlecht zu lesen: der Hinweis nennt sie
-        stampHintText.Text = target.Number.HasValue ? Strings.Format(Strings.StampPreviewKeyHintNumber, target.Number.Value) : Strings.StampPreviewKeyHint;
-        stampHint.Visibility = Visibility.Visible;
-        stampHint.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Point center = transform.ToView(target.X, target.Y);
-        double radius = Math.Max(4, target.Size) / 2 * transform.Zoom;
-        int monitor = SelectionGeometry.FindMonitorIndex(document.Monitors, new PixelPoint((int)Math.Floor(target.X), (int)Math.Floor(target.Y)));
-        setOverlayPosition(stampHint, StampHintPlacement.Place(center, radius, stampHint.DesiredSize, getMonitorView(monitor), stampHintGap));
+        MarkerPenPreview look = preview with { Bar = new PixelRect(0, 0, 1, preview.Bar.Height) };
+        if(look != markerPenPreviewLook) {
+            markerPenPreviewLook = look;
+            Color color = AnnotationColors.WithAlpha(AnnotationColors.Parse(look.Color), 0xFF);
+            double height = look.Bar.Height;
+            DrawingGroup group = new DrawingGroup();
+            using (DrawingContext dc = group.Open()) {
+                double dark = markerPenCaretWidth / 2 + markerPenCaretEdge;
+                double light = dark + markerPenCaretEdge;
+                dc.DrawRectangle(Brushes.White, null, new Rect(-light, 0, light * 2, height));
+                dc.DrawRectangle(Brushes.Black, null, new Rect(-dark, 0, dark * 2, height));
+                dc.DrawRectangle(new SolidColorBrush(color), null, new Rect(-markerPenCaretWidth / 2, 0, markerPenCaretWidth, height));
+            }
+            group.Freeze();
+            markerPenPreviewHost.Drawing = group;
+        }
+        // senkrecht durch die Mitte der Spalte
+        // verkleinerte Ansicht (Fenster-Modus): Breite ausgleichen, der Balken ist dort der einzige Zeiger
+        markerPenPreviewScale.ScaleX = Math.Max(1, 1 / (transform.Zoom * deviceScale));
+        markerPenPreviewTransform.X = preview.Bar.X + 0.5;
+        markerPenPreviewTransform.Y = preview.Bar.Y;
+        markerPenPreviewHost.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>
+    /// Tastenhinweis unter dem Objekt, das die Tasten +/- gerade ändern: beim Stempel „+/-: Nummer“ am ausgewählten
+    /// (z. B. dem gerade gesetzten), sonst an der Vorschau; beim Marker-Stift „+/-: Höhe …“ an dessen Vorschau. Darüber,
+    /// wenn unten kein Platz ist. Gehört zur Tastenhilfe und ist mit ihr in den Einstellungen abschaltbar.
+    /// </summary>
+    private void updateKeyHint(StampPreview? stamp, MarkerPenPreview? markerPen) {
+        if(!AppServices.Settings.Settings.ShowMagnifierKeyHints || isPanning) {
+            keyHint.Visibility = Visibility.Collapsed;
+            return;
+        }
+        StampHintTarget? target = viewModel.GetStampHintTarget(stamp);
+        if(target != null) {
+            // an der halbtransparenten Vorschau ist die Nummer schlecht zu lesen: der Hinweis nennt sie
+            string text = target.Number.HasValue ? Strings.Format(Strings.StampPreviewKeyHintNumber, target.Number.Value) : Strings.StampPreviewKeyHint;
+            showKeyHint(text, target.X, target.Y, Math.Max(4, target.Size) / 2);
+            return;
+        }
+        if(markerPen != null) {
+            PixelRect bar = markerPen.Bar;
+            showKeyHint(Strings.Format(Strings.MarkerPenPreviewKeyHint, markerPen.Height), bar.X + 0.5, bar.Y + bar.Height / 2.0, bar.Height / 2.0);
+            return;
+        }
+        keyHint.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Hinweis mittig unter (bzw. über) einem Objekt mit Mittelpunkt und halber Höhe in Bildpixeln.</summary>
+    private void showKeyHint(string text, double x, double y, double halfHeight) {
+        keyHintText.Text = text;
+        keyHint.Visibility = Visibility.Visible;
+        keyHint.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Point center = transform.ToView(x, y);
+        int monitor = SelectionGeometry.FindMonitorIndex(document.Monitors, new PixelPoint((int)Math.Floor(x), (int)Math.Floor(y)));
+        setOverlayPosition(keyHint, StampHintPlacement.Place(center, halfHeight * transform.Zoom, keyHint.DesiredSize, getMonitorView(monitor), keyHintGap));
     }
 
     /// <summary>

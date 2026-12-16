@@ -38,6 +38,12 @@ public sealed record StampPreview(int Number, string Color, double Size, PixelPo
 public sealed record StampHintTarget(double X, double Y, double Size, int? Number = null);
 
 /// <summary>
+/// Vorschau des Marker-Stifts am Zeiger (ab 0.17): Markerfarbe, Stifthöhe und die Stiftspitze an dieser Stelle
+/// (<paramref name="Bar"/>: eine Spalte breit, Höhe und Y-Lage genau wie beim Strich, am Bildrand beschnitten).
+/// </summary>
+public sealed record MarkerPenPreview(string Color, int Height, PixelRect Bar);
+
+/// <summary>
 /// Rechtsklick, Esc-Stufen und die Stempel-Vorschau (ab 0.16). Die Entscheidungen liegen hier, damit sie ohne Fenster
 /// testbar sind; das Fenster kümmert sich nur um Mausfang, Pan und Schließen.
 /// </summary>
@@ -95,6 +101,19 @@ public sealed partial class EditorViewModel {
         if(GetCursor(input) != EditorCursor.Cross) return null;
         PixelPoint center = SelectionGeometry.ClampPoint(input.Pixel, ImageBounds);
         return new StampPreview(NextStampNumber, Options.Color, Options.StampSize, center);
+    }
+
+    /// <summary>
+    /// Vorschau des Marker-Stifts am Zeiger oder null – sichtbar in denselben Fällen wie die Stempel-Vorschau
+    /// (<see cref="GetStampPreview"/>), nur eben beim Marker-Stift; auch während des Ziehens an der Stiftspitze (bei einem
+    /// geraden Shift-Strich auf der Zeile des Startpunkts).
+    /// </summary>
+    public MarkerPenPreview? GetMarkerPenPreview(PointerInput input, bool pointerFree) {
+        if(!pointerFree || activeTool is not MarkerPenTool tool || IsTextEditing || selectedObject.IsActive) return null;
+        if(GetCursor(input) != EditorCursor.Cross) return null;
+        PixelRect bar = tool.GetCaretBar(input);
+        if(bar.IsEmpty) return null;
+        return new MarkerPenPreview(Options.HighlightColor, Options.MarkerPenHeight, bar);
     }
 
     /// <summary>

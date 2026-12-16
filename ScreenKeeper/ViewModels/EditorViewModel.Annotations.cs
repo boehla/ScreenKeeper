@@ -49,7 +49,8 @@ public sealed partial class EditorViewModel {
         nameof(CurrentCursorKindLabel), nameof(IsCursorVisible), nameof(SelectedAnnotation),
         nameof(ShowStampNumberOption), nameof(CurrentStampNumberText), nameof(CanChangeStampNumber), nameof(StampNumberToolTip),
         nameof(CanToggleCursorVisible), nameof(FontSizeChoices), nameof(CurrentFontSizeDisplayText),
-        nameof(ShowTextModeOption), nameof(CanToggleTextMode), nameof(TextModeIcon), nameof(TextModeToolTip)
+        nameof(ShowTextModeOption), nameof(CanToggleTextMode), nameof(TextModeIcon), nameof(TextModeToolTip),
+        nameof(ShowMarkerPenHeightOption), nameof(CanChangeMarkerPenHeight), nameof(CurrentMarkerPenHeightText)
     };
 
     private static readonly Geometry textToolIcon = createIcon(TextTool.Icon);
@@ -85,8 +86,12 @@ public sealed partial class EditorViewModel {
     private ICommand? increaseStampNumberCommand;
     private ICommand? decreaseStampNumberCommand;
     private ICommand? toggleTextModeCommand;
+    private ICommand? increaseMarkerPenHeightCommand;
+    private ICommand? decreaseMarkerPenHeightCommand;
     // zuletzt benutztes Text-Werkzeug: Taste T wählt es, wenn gerade keins der beiden aktiv ist
     private string lastTextToolKey = TextTool.ToolKey;
+    // ebenso für Textmarker und Marker-Stift (Taste H, ab 0.17)
+    private string lastHighlightToolKey = HighlightTool.ToolKey;
     // vom Standard (größte vorhandene + 1) abweichende Nummer des nächsten Stempels; nicht Teil von Rückgängig
     private int? nextStampNumber;
 
@@ -134,11 +139,19 @@ public sealed partial class EditorViewModel {
     /// <summary>
     /// Werkzeug zum Tastenkürzel wählen (<see cref="ToolShortcuts"/>). Die Taste der Text-Werkzeuge (T) gilt für beide:
     /// Ist eins aktiv, wechselt sie zum anderen; sonst wählt sie das zuletzt benutzte (anfangs „Fixe Schriftgröße“).
+    /// Genauso H für Textmarker und Marker-Stift (anfangs „Textmarker“).
     /// </summary>
     public bool SelectToolForShortcut(string key) {
-        if(key != TextTool.ToolKey && key != TextBoxTool.ToolKey) return SelectToolByKey(key);
-        if(activeTool is TextToolBase active) return SelectToolByKey(active is TextBoxTool ? TextTool.ToolKey : TextBoxTool.ToolKey);
-        return SelectToolByKey(lastTextToolKey);
+        if(key == TextTool.ToolKey || key == TextBoxTool.ToolKey) {
+            if(activeTool is TextToolBase active) return SelectToolByKey(active is TextBoxTool ? TextTool.ToolKey : TextBoxTool.ToolKey);
+            return SelectToolByKey(lastTextToolKey);
+        }
+        if(key == HighlightTool.ToolKey || key == MarkerPenTool.ToolKey) {
+            if(activeTool is HighlightTool) return SelectToolByKey(MarkerPenTool.ToolKey);
+            if(activeTool is MarkerPenTool) return SelectToolByKey(HighlightTool.ToolKey);
+            return SelectToolByKey(lastHighlightToolKey);
+        }
+        return SelectToolByKey(key);
     }
 
     /// <summary>
@@ -406,6 +419,11 @@ public sealed partial class EditorViewModel {
 
     public ICommand DecreaseStampNumberCommand => decreaseStampNumberCommand ??= new RelayCommand(() => ChangeStampNumber(-1), () => CanChangeStampNumber || CanChangeNextStampNumber);
 
+    /// <summary>„+“ an der Höhe des Marker-Stifts (ab 0.17); an der Obergrenze ausgegraut.</summary>
+    public ICommand IncreaseMarkerPenHeightCommand => increaseMarkerPenHeightCommand ??= new RelayCommand(() => ChangeMarkerPenHeight(1), () => CanChangeMarkerPenHeight && Options.MarkerPenHeight < MarkerPenTool.MaxHeight);
+
+    public ICommand DecreaseMarkerPenHeightCommand => decreaseMarkerPenHeightCommand ??= new RelayCommand(() => ChangeMarkerPenHeight(-1), () => CanChangeMarkerPenHeight && Options.MarkerPenHeight > MarkerPenTool.MinHeight);
+
     public bool ShowColorOption => isTarget(AnnotationTypes.Rectangle, AnnotationTypes.Ellipse, AnnotationTypes.Line, AnnotationTypes.Arrow,
         AnnotationTypes.Freehand, AnnotationTypes.Text, AnnotationTypes.Highlight, AnnotationTypes.NumberStamp);
 
@@ -479,6 +497,37 @@ public sealed partial class EditorViewModel {
     /// (<see cref="nextStampNumber"/>), sonst größte vorhandene + 1.
     /// </summary>
     public int NextStampNumber => nextStampNumber ?? NumberStampTool.GetNextNumber(Document.Annotations);
+
+    /// <summary>
+    /// „−“ Höhe „+“ des Marker-Stifts (ab 0.17): nur solange das Werkzeug aktiv ist – auch mit dem gerade gezeichneten
+    /// (ausgewählten) Balken, dessen Höhe sich dadurch nicht ändert.
+    /// </summary>
+    public bool ShowMarkerPenHeightOption => activeTool is MarkerPenTool;
+
+    /// <summary>Ändern „−“/„+“ (Knöpfe bzw. Tasten) gerade die Stifthöhe? Beim Marker-Stift, außer während der Textbearbeitung.</summary>
+    public bool CanChangeMarkerPenHeight => editingText == null && activeTool is MarkerPenTool;
+
+    public string CurrentMarkerPenHeightText => formatPixels(Options.MarkerPenHeight);
+
+    /// <summary>Platzhalter für die Stifthöhe (dreistellig, siehe <see cref="MarkerPenTool.MaxHeight"/>).</summary>
+    public string MarkerPenHeightTextSample => formatPixels(888);
+
+    /// <summary>
+    /// Stifthöhe um <paramref name="steps"/> Schritte (<see cref="MarkerPenTool.HeightStep"/>) ändern, begrenzt auf
+    /// <see cref="MarkerPenTool.MinHeight"/> … <see cref="MarkerPenTool.MaxHeight"/>. Ein gerade gezogener Balken passt
+    /// sich sofort an; ein ausgewählter Balken bleibt, wie er ist (kein Rückgängig-Schritt – die Höhe ist eine
+    /// Werkzeug-Option). False, wenn der Marker-Stift nicht aktiv ist oder sich nichts ändert.
+    /// </summary>
+    public bool ChangeMarkerPenHeight(int steps) {
+        if(!CanChangeMarkerPenHeight || activeTool is not MarkerPenTool tool) return false;
+        int height = MarkerPenTool.ClampHeight(Options.MarkerPenHeight + steps * MarkerPenTool.HeightStep);
+        if(height == Options.MarkerPenHeight) return false;
+        Options.MarkerPenHeight = height;
+        tool.OnHeightChanged();
+        refreshOptions();
+        NotifyOverlayChanged();
+        return true;
+    }
 
     public bool ShowCursorKindOption => isTarget(AnnotationTypes.Cursor);
 
@@ -906,6 +955,7 @@ public sealed partial class EditorViewModel {
         Tools.Add(new ToolItem(new TextTool(this)));
         Tools.Add(new ToolItem(new TextBoxTool(this)));
         Tools.Add(new ToolItem(new HighlightTool(this)));
+        Tools.Add(new ToolItem(new MarkerPenTool(this)));
         Tools.Add(new ToolItem(new PixelateTool(this)));
         Tools.Add(new ToolItem(new BlurTool(this)));
         Tools.Add(new ToolItem(new NumberStampTool(this)));

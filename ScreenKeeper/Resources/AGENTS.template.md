@@ -177,8 +177,15 @@ Text, der nicht hineinpasst, am Feldrand ab.
 
 | Feld | Typ | Standard | Bedeutung |
 |---|---|---|---|
-| `rect` | Rechteck | | markierte Fläche |
+| `rect` | Rechteck | | markierte Fläche; bei einem freien Strich (mit `points`) das umschließende Rechteck der Form |
 | `color` | Farbe | `#FFFFEB3B` | Farbe; gezeichnet im Modus „Multiplizieren“ (je Kanal unten × Farbe / 255: Weiß wird zur Markerfarbe, dunkler Text bleibt dunkel), der Alpha-Wert wirkt als Stärke |
+| `points` | Punkte | fehlt | ab 0.17 (Marker-Stift): Weg der Stiftspitze; fehlt = Rechteck `rect` |
+| `penHeight` | Zahl | fehlt | ab 0.17: Höhe der Stiftspitze in Pixeln; nur mit `points` |
+
+Freier Strich (`points` und `penHeight` > 0): Die senkrechte Stiftspitze – 1 px breit (x bis x + 1), `penHeight` hoch und
+um y zentriert – wird von Punkt zu Punkt geführt; markiert ist die Vereinigung aller überstrichenen Flächen (je Segment
+die konvexe Hülle der beiden Spitzen). Mehrfach überstrichene Stellen werden nur einmal multipliziert. Fehlt einer der
+beiden Werte oder ist er unbrauchbar, gilt `rect`.
 
 ### `pixelate` – Verpixeln
 

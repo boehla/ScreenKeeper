@@ -523,6 +523,20 @@
                             <Path Style="{StaticResource Icon}" Data="M5,10 H15 M10,5 V15" />
                         </Button>
                     </StackPanel>
+                    <!-- Höhe des Marker-Stifts: − Höhe + (nur bei aktivem Marker-Stift; wie die Tasten +/-) -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ShowMarkerPenHeightOption, Converter={StaticResource BoolToVisibility}}">
+                        <Button Style="{StaticResource ToolbarButton}" Command="{Binding DecreaseMarkerPenHeightCommand}" ToolTip="{loc:Str OptionMarkerPenHeightDecrease}">
+                            <Path Style="{StaticResource Icon}" Data="M5,10 H15" />
+                        </Button>
+                        <!-- Breite für drei Ziffern, damit „+“ bei 98 → 100 nicht wandert -->
+                        <Grid Margin="2,0" Background="Transparent" ToolTip="{loc:Str OptionMarkerPenHeight}">
+                            <TextBlock Style="{StaticResource ValueSample}" Margin="0" Text="{Binding MarkerPenHeightTextSample}" />
+                            <TextBlock Style="{StaticResource ValueText}" Margin="0" TextAlignment="Center" Text="{Binding CurrentMarkerPenHeightText}" />
+                        </Grid>
+                        <Button Style="{StaticResource ToolbarButton}" Command="{Binding IncreaseMarkerPenHeightCommand}" ToolTip="{loc:Str OptionMarkerPenHeightIncrease}">
+                            <Path Style="{StaticResource Icon}" Data="M5,10 H15 M10,5 V15" />
+                        </Button>
+                    </StackPanel>
                     <Grid Visibility="{Binding ShowCursorKindOption, Converter={StaticResource BoolToVisibility}}">
                         <ToggleButton x:Name="cursorKindButton" Style="{StaticResource MenuButton}" ToolTip="{loc:Str OptionCursorKind}"
                                       IsChecked="{Binding IsOpen, ElementName=cursorKindPopup}"

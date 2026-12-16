@@ -40,6 +40,12 @@ public sealed class RenderService : IRenderService {
     private static readonly Typeface stampTypeface = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     private static readonly Brush outlineBrush = freeze(new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)));
 
+    /// <summary>
+    /// Kantenlänge der Kacheln, in denen die multiplizierte Fläche freier Marker-Stift-Striche berechnet und
+    /// zwischengespeichert wird (beim Zeichnen kommen so nur die neu überstrichenen Kacheln dazu).
+    /// </summary>
+    public const int HighlightTileSize = 256;
+
     /// <summary>Art eines zwischengespeicherten Effekts.</summary>
     private enum EffectKind {
         Pixelate,
@@ -49,6 +55,8 @@ public sealed class RenderService : IRenderService {
 
     /// <summary>
     /// Schlüssel des Effekt-Zwischenspeichers: Art, Objekt, Rechteck (im Bild) und Blockgröße, Radius bzw. Markerfarbe (ARGB).
+    /// Kacheln freier Marker-Striche hängen nur von Lage und Farbe ab (die Form wirkt erst als Clip) und haben die
+    /// leere Objekt-Kennung, damit Striche derselben Farbe sie teilen.
     /// </summary>
     private readonly record struct EffectKey(EffectKind Kind, string Id, PixelRect Rect, int Parameter);
 
@@ -275,22 +283,59 @@ public sealed class RenderService : IRenderService {
     /// liegt keins der vorher gezeichneten Objekte im Rechteck, nur das Original (zwischengespeichert wie Verpixeln);
     /// sonst Original plus diese Objekte (Verpixelung, Rahmen, Stempel, frühere Marker …), damit z. B. unter einer Verpixelung
     /// nie das Original durchscheint. Dieser Fall wird nicht zwischengespeichert.
+    /// Freier Marker-Stift-Strich (ab 0.17): dieselbe multiplizierte Fläche, gezeichnet durch die Form des Strichs als
+    /// Clip (<see cref="HighlightStroke.BuildGeometry"/>, weiche Kanten) – so wird jede Stelle genau einmal multipliziert,
+    /// auch wo der Strich sich selbst überschneidet. Ohne Objekte darunter in Kacheln (<see cref="HighlightTileSize"/>)
+    /// zwischengespeichert.
     /// </summary>
     private void drawHighlight(DrawingContext dc, BitmapSource original, HighlightAnnotation annotation, IReadOnlyList<Drawing> below) {
-        PixelRect clipped = annotation.Rect.Intersect(new PixelRect(0, 0, original.PixelWidth, original.PixelHeight));
+        PixelRect imageBounds = new PixelRect(0, 0, original.PixelWidth, original.PixelHeight);
+        PixelRect clipped = annotation.GetShapeBounds().Intersect(imageBounds);
         if(clipped.IsEmpty) return;
         Color color = AnnotationColors.Parse(annotation.Color, DefaultHighlightColor);
         if(color.A == 0) return;
         Rect area = toRect(clipped);
         List<Drawing> covering = below.Where(d => overlaps(d.Bounds, area)).ToList();
+        int argb = color.A << 24 | color.R << 16 | color.G << 8 | color.B;
+        Geometry? shape = HighlightStroke.BuildGeometry(annotation);
+        if(shape != null) {
+            dc.PushClip(shape);
+            if(covering.Count == 0) {
+                foreach(PixelRect tile in GetHighlightTiles(clipped, imageBounds)) {
+                    BitmapSource part = getEffect(new EffectKey(EffectKind.Highlight, "", tile, argb), () => ComputeHighlight(copyPixels(original, tile, PixelFormats.Pbgra32), tile, color));
+                    dc.DrawImage(part, toRect(tile));
+                }
+            } else {
+                dc.DrawImage(ComputeHighlight(renderBelow(original, covering, clipped), clipped, color), area);
+            }
+            dc.Pop();
+            return;
+        }
         BitmapSource bitmap;
         if(covering.Count == 0) {
-            int argb = color.A << 24 | color.R << 16 | color.G << 8 | color.B;
             bitmap = getEffect(new EffectKey(EffectKind.Highlight, annotation.Id, clipped, argb), () => ComputeHighlight(copyPixels(original, clipped, PixelFormats.Pbgra32), clipped, color));
         } else {
             bitmap = ComputeHighlight(renderBelow(original, covering, clipped), clipped, color);
         }
         dc.DrawImage(bitmap, area);
+    }
+
+    /// <summary>Kacheln des festen Rasters (<see cref="HighlightTileSize"/>), die <paramref name="area"/> berühren, auf das Bild begrenzt.</summary>
+    public static List<PixelRect> GetHighlightTiles(PixelRect area, PixelRect imageBounds) {
+        List<PixelRect> result = new List<PixelRect>();
+        if(area.IsEmpty) return result;
+        int size = HighlightTileSize;
+        int firstX = (int)Math.Floor(area.X / (double)size);
+        int firstY = (int)Math.Floor(area.Y / (double)size);
+        int lastX = (int)Math.Floor((area.Right - 1) / (double)size);
+        int lastY = (int)Math.Floor((area.Bottom - 1) / (double)size);
+        for(int ty = firstY; ty <= lastY; ty++) {
+            for(int tx = firstX; tx <= lastX; tx++) {
+                PixelRect tile = new PixelRect(tx * size, ty * size, size, size).Intersect(imageBounds);
+                if(!tile.IsEmpty) result.Add(tile);
+            }
+        }
+        return result;
     }
 
     /// <summary>

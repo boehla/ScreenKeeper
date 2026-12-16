@@ -20,7 +20,7 @@ public class Version0170ToolGroupTests {
         new[] { "object" },
         new[] { "rectangle", "ellipse" },
         new[] { "arrow", "line", "freehand" },
-        new[] { "highlight" },
+        new[] { "highlight", "markerPen" },
         new[] { "text", "textbox" },
         new[] { "pixelate", "blur" },
         new[] { "number", "cursor" },
@@ -65,15 +65,15 @@ public class Version0170ToolGroupTests {
         Assert.True(layout.IsDefault);
         Assert.Null(layout.ToSettings());
         // jedes Werkzeug genau einmal, und es sind genau die Werkzeuge des Editors
-        Assert.Equal(15, ToolbarLayout.AllToolKeys.Count);
-        Assert.Equal(15, ToolbarLayout.AllToolKeys.Distinct().Count());
+        Assert.Equal(16, ToolbarLayout.AllToolKeys.Count);
+        Assert.Equal(16, ToolbarLayout.AllToolKeys.Distinct().Count());
         Sta.Run(() => {
             EditorViewModel vm = create();
             Assert.Equal(vm.Tools.Select(t => t.Tool.Key).OrderBy(k => k), ToolbarLayout.AllToolKeys.OrderBy(k => k));
             Assert.Equal(9, vm.ToolGroups.Count);
             Assert.Equal(expectedDefault, vm.ToolGroups.Select(g => g.Tools.Select(t => t.Tool.Key).ToArray()).ToArray());
-            // Dreieck nur bei Gruppen mit mehreren Werkzeugen
-            Assert.Equal(new[] { false, false, true, true, false, true, true, true, false }, vm.ToolGroups.Select(g => g.HasFlyout).ToArray());
+            // Dreieck nur bei Gruppen mit mehreren Werkzeugen (ab dem Marker-Stift auch beim Textmarker)
+            Assert.Equal(new[] { false, false, true, true, true, true, true, true, false }, vm.ToolGroups.Select(g => g.HasFlyout).ToArray());
             // am Anfang ist „Bereich“ aktiv: nur dessen Knopf hervorgehoben
             Assert.Single(vm.ToolGroups, g => g.IsActive);
             Assert.True(vm.ToolGroups[0].IsActive);
@@ -104,7 +104,7 @@ public class Version0170ToolGroupTests {
             Assert.Contains(nameof(ToolGroupItem.FlyoutTools), changed);
             Assert.Contains(nameof(ToolGroupItem.IsActive), changed);
             // Einzel-Knöpfe haben keine Spalte
-            Assert.Empty(vm.FindToolGroup(HighlightTool.ToolKey)!.FlyoutTools);
+            Assert.Empty(vm.FindToolGroup(TextSelectTool.ToolKey)!.FlyoutTools);
         });
     }
 
@@ -183,7 +183,7 @@ public class Version0170ToolGroupTests {
     // ---------- Normalisierung ----------
 
     [Fact]
-    public void Normalize_IgnoresUnknown_KeepsFirstOfDuplicates_AppendsMissing() {
+    public void Normalize_IgnoresUnknown_KeepsFirstOfDuplicates_AddsMissing() {
         List<ToolGroupSettings?> stored = new List<ToolGroupSettings?> {
             group("ellipse", "ellipse", "rectangle", "zauberstab"),
             null,
@@ -196,14 +196,27 @@ public class Version0170ToolGroupTests {
         // doppeltes Rechteck nur in der ersten Gruppe; „Line“ mit Leerzeichen/Großschreibung erkannt; leere Gruppen weg
         Assert.Equal(new[] { "ellipse", "rectangle" }, result[0].Tools);
         Assert.Equal("ellipse", result[0].Shown);
-        Assert.Equal(new[] { "line", "arrow" }, result[1].Tools);
+        // (Freihand kommt als fehlendes Werkzeug hinter die Linie, siehe unten)
+        Assert.Equal(new[] { "line", "freehand", "arrow" }, result[1].Tools);
         // gezeigtes Werkzeug nicht (mehr) in der Gruppe → erstes
         Assert.Equal("line", result[1].Shown);
         Assert.Equal(new[] { "region" }, result[2].Tools);
         Assert.Equal("region", result[2].Shown);
-        // fehlende Werkzeuge hinten als Einzel-Knöpfe, in Standard-Reihenfolge
-        string[] missing = ToolbarLayout.AllToolKeys.Except(new[] { "ellipse", "rectangle", "line", "arrow", "region" }).ToArray();
-        Assert.Equal(missing, result.Skip(3).Select(g => g.Tools.Single()).ToArray());
+        // fehlende Werkzeuge (ab 0.17.0 mit dem Marker-Stift): zu ihren Geschwistern aus dem Standard-Layout – Freihand hinter
+        // die Linie –, sonst hinten in Standard-Reihenfolge, wobei fehlende Geschwister wieder zusammenfinden
+        string[][] expected = {
+            new[] { "ellipse", "rectangle" },
+            new[] { "line", "freehand", "arrow" },
+            new[] { "region" },
+            new[] { "object" },
+            new[] { "highlight", "markerPen" },
+            new[] { "text", "textbox" },
+            new[] { "pixelate", "blur" },
+            new[] { "number", "cursor" },
+            new[] { "textselect" }
+        };
+        Assert.Equal(expected, keys(result));
+        Assert.Equal("line", result[1].Shown);
         Assert.Equal(ToolbarLayout.AllToolKeys.OrderBy(k => k), result.SelectMany(g => g.Tools).OrderBy(k => k));
     }
 
@@ -227,7 +240,8 @@ public class Version0170ToolGroupTests {
         Assert.NotNull(settings.ToolGroups);
         Assert.Equal(new[] { "blur", "pixelate" }, settings.ToolGroups![0].Tools);
         Assert.Equal("blur", settings.ToolGroups[0].Shown);
-        Assert.Equal(1 + 13, settings.ToolGroups.Count);
+        // die übrigen kommen in ihren Standard-Gruppen dazu (8 Knöpfe)
+        Assert.Equal(1 + 8, settings.ToolGroups.Count);
     }
 
     // ---------- Einstellungen ----------
@@ -259,7 +273,9 @@ public class Version0170ToolGroupTests {
             Assert.Equal(keys(layout.Groups), keys(restored.Groups));
             Assert.Equal(shown(layout.Groups), shown(restored.Groups));
             Assert.Equal(new[] { "highlight", "rectangle", "ellipse" }, restored.Groups[2].Tools);
-            Assert.Equal(8, restored.Groups.Count);
+            // der Marker-Stift bleibt als Einzel-Knopf zurück
+            Assert.Equal(new[] { "markerPen" }, restored.Groups[4].Tools);
+            Assert.Equal(9, restored.Groups.Count);
         }
     }
 
@@ -289,7 +305,7 @@ public class Version0170ToolGroupTests {
             Assert.NotNull(mixed.Settings.ToolGroups);
             Assert.Equal(new[] { "ellipse", "rectangle" }, mixed.Settings.ToolGroups![0].Tools);
             Assert.Equal("ellipse", mixed.Settings.ToolGroups[0].Shown);
-            Assert.Equal(1 + 13, mixed.Settings.ToolGroups.Count);
+            Assert.Equal(1 + 8, mixed.Settings.ToolGroups.Count);
         }
     }
 
@@ -308,7 +324,8 @@ public class Version0170ToolGroupTests {
             Assert.Equal(SelectionTool.ToolKey, vm.ToolGroups[0].Shown.Tool.Key);
             Assert.True(vm.ToolGroups[0].IsActive);
             Assert.Equal(EllipseTool.ToolKey, vm.ToolGroups[1].Shown.Tool.Key);
-            Assert.Equal(2 + 11, vm.ToolGroups.Count);
+            // fehlende Werkzeuge in ihren Standard-Gruppen (6 Knöpfe)
+            Assert.Equal(2 + 6, vm.ToolGroups.Count);
 
             Assert.True(vm.StoreOptions(settings));
             Assert.Equal("region", settings.ToolGroups![0].Shown);
@@ -338,17 +355,22 @@ public class Version0170ToolGroupTests {
         int changes = 0;
         layout.Changed += (s, e) => changes++;
 
-        // Textmarker (Einzel-Knopf, Index 4) in die Formen (Index 2) an Position 1: seine Gruppe verschwindet
-        Assert.True(layout.MoveToGroup(HighlightTool.ToolKey, 2, 1));
+        // „Text auswählen“ (Einzel-Knopf, Index 8) in die Formen (Index 2) an Position 1: seine Gruppe verschwindet
+        Assert.True(layout.MoveToGroup(TextSelectTool.ToolKey, 2, 1));
         Assert.Equal(1, changes);
         Assert.Equal(8, layout.Groups.Count);
-        Assert.Equal(new[] { "rectangle", "highlight", "ellipse" }, layout.Groups[2].Tools);
+        Assert.Equal(new[] { "rectangle", "textselect", "ellipse" }, layout.Groups[2].Tools);
         Assert.Equal("rectangle", layout.Groups[2].Shown);
-        Assert.Equal(new[] { "text", "textbox" }, layout.Groups[4].Tools);
+        Assert.Equal(new[] { "number", "cursor" }, layout.Groups[^1].Tools);
+        // ein Werkzeug aus einer Gruppe mit mehreren: die Gruppe bleibt
+        Assert.True(layout.MoveToGroup(HighlightTool.ToolKey, 2, 3));
+        Assert.Equal(new[] { "rectangle", "textselect", "ellipse", "highlight" }, layout.Groups[2].Tools);
+        Assert.Equal(new[] { "markerPen" }, layout.Groups[4].Tools);
+        Assert.Equal(8, layout.Groups.Count);
 
         // in eine Gruppe hinter der leer werdenden: Index bezieht sich auf das Layout vor dem Umzug
-        Assert.True(layout.MoveToGroup(SelectionTool.ToolKey, 5, 99));
-        Assert.Equal(new[] { "pixelate", "blur", "region" }, layout.Groups[4].Tools);
+        Assert.True(layout.MoveToGroup(SelectionTool.ToolKey, 6, 99));
+        Assert.Equal(new[] { "pixelate", "blur", "region" }, layout.Groups[5].Tools);
         Assert.Equal(7, layout.Groups.Count);
 
         // das gezeigte Werkzeug zieht um: die alte Gruppe zeigt ihr erstes, die neue behält ihr gezeigtes

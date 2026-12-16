@@ -45,7 +45,7 @@ public sealed class ToolbarLayout {
         new[] { ObjectSelectTool.ToolKey },
         new[] { RectangleTool.ToolKey, EllipseTool.ToolKey },
         new[] { ArrowTool.ToolKey, LineTool.ToolKey, FreehandTool.ToolKey },
-        new[] { HighlightTool.ToolKey },
+        new[] { HighlightTool.ToolKey, MarkerPenTool.ToolKey },
         new[] { TextTool.ToolKey, TextBoxTool.ToolKey },
         new[] { PixelateTool.ToolKey, BlurTool.ToolKey },
         new[] { NumberStampTool.ToolKey, CursorTool.ToolKey },
@@ -81,7 +81,7 @@ public sealed class ToolbarLayout {
     /// <summary>Entspricht das Layout dem Standard (Gruppen und gezeigte Werkzeuge = jeweils das erste)?</summary>
     public bool IsDefault => isDefault(groups);
 
-    /// <summary>Standard-Layout: neun Knöpfe, je Gruppe ist anfangs das erste Werkzeug gezeigt.</summary>
+    /// <summary>Standard-Layout: neun Knöpfe (ab 0.17 mit dem Marker-Stift beim Textmarker), je Gruppe ist anfangs das erste Werkzeug gezeigt.</summary>
     public static IReadOnlyList<ToolbarGroup> CreateDefaultGroups() {
         return defaultGroups.Select(g => new ToolbarGroup(g)).ToList();
     }
@@ -179,8 +179,10 @@ public sealed class ToolbarLayout {
 
     /// <summary>
     /// Gespeichertes Layout bereinigen: unbekannte Keys ignorieren (Groß-/Kleinschreibung und Leerzeichen egal), doppelte
-    /// nur beim ersten Vorkommen behalten, leere Gruppen weglassen, ungültiges „gezeigt“ → erstes der Gruppe, fehlende
-    /// (z. B. neue) Werkzeuge als Einzel-Knöpfe hinten anhängen. Fehlt das Layout oder bleibt nichts übrig: Standard.
+    /// nur beim ersten Vorkommen behalten, leere Gruppen weglassen, ungültiges „gezeigt“ → erstes der Gruppe. Fehlende
+    /// (z. B. neue) Werkzeuge kommen zu ihren Geschwistern aus dem Standard-Layout (siehe <see cref="insertMissing"/>,
+    /// z. B. der Marker-Stift ab 0.17 in die Gruppe, in der der Textmarker gerade steckt); ohne Geschwister als
+    /// Einzel-Knöpfe hinten angehängt. Fehlt das Layout oder bleibt nichts übrig: Standard.
     /// </summary>
     public static IReadOnlyList<ToolbarGroup> Normalize(IEnumerable<ToolGroupSettings?>? stored) {
         if(stored == null) return CreateDefaultGroups();
@@ -197,9 +199,30 @@ public sealed class ToolbarLayout {
         }
         if(result.Count == 0) return CreateDefaultGroups();
         foreach(string key in allToolKeys) {
-            if(!seen.Contains(key)) result.Add(new ToolbarGroup(new[] { key }));
+            if(seen.Add(key)) insertMissing(result, key);
         }
         return result;
+    }
+
+    /// <summary>
+    /// Ein im gespeicherten Layout fehlendes Werkzeug einfügen: in die Gruppe seines nächsten Geschwisters aus der
+    /// Standard-Gruppe – direkt hinter das nächste vorangehende bzw. sonst vor das nächste folgende, das vorhanden ist. Das
+    /// gezeigte Werkzeug der Gruppe bleibt. Ohne vorhandenes Geschwister: eigener Knopf hinten.
+    /// </summary>
+    private static void insertMissing(List<ToolbarGroup> result, string key) {
+        string[] siblings = defaultGroups.First(g => g.Contains(key));
+        int own = Array.IndexOf(siblings, key);
+        IEnumerable<(string Key, bool After)> candidates = siblings.Take(own).Reverse().Select(s => (s, true))
+            .Concat(siblings.Skip(own + 1).Select(s => (s, false)));
+        foreach((string sibling, bool after) in candidates) {
+            int groupIndex = result.FindIndex(g => g.Contains(sibling));
+            if(groupIndex < 0) continue;
+            List<string> tools = result[groupIndex].Tools.ToList();
+            tools.Insert(tools.IndexOf(sibling) + (after ? 1 : 0), key);
+            result[groupIndex] = new ToolbarGroup(tools, result[groupIndex].Shown);
+            return;
+        }
+        result.Add(new ToolbarGroup(new[] { key }));
     }
 
     /// <summary>Für <see cref="AppSettings.Normalize"/>: bereinigtes Layout, null beim Standard-Layout.</summary>
@@ -209,8 +232,9 @@ public sealed class ToolbarLayout {
 
     private static string? normalizeKey(string? key) {
         if(key == null) return null;
-        string normalized = key.Trim().ToLowerInvariant();
-        return allToolKeys.Contains(normalized) ? normalized : null;
+        // Schreibweise egal, Ergebnis ist immer der Key des Werkzeugs (z. B. „markerPen“)
+        string trimmed = key.Trim();
+        return allToolKeys.FirstOrDefault(k => string.Equals(k, trimmed, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Werkzeug aus der Gruppe an <paramref name="index"/> nehmen; leere Gruppe entfernen.</summary>

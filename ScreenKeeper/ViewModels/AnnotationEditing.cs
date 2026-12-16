@@ -48,7 +48,7 @@ public static class AnnotationEditing {
         switch(annotation) {
             case RectangleAnnotation rectangle: return toRect(rectangle.Rect);
             case EllipseAnnotation ellipse: return toRect(ellipse.Rect);
-            case HighlightAnnotation highlight: return toRect(highlight.Rect);
+            case HighlightAnnotation highlight: return toRect(highlight.GetShapeBounds());
             case PixelateAnnotation pixelate: return toRect(pixelate.Rect);
             case BlurAnnotation blur: return toRect(blur.Rect);
             case LineAnnotation line: return withLineCaps(line);
@@ -146,7 +146,10 @@ public static class AnnotationEditing {
         switch(annotation) {
             case RectangleAnnotation rectangle: rectangle.Rect = rectangle.Rect.Offset(dx, dy); break;
             case EllipseAnnotation ellipse: ellipse.Rect = ellipse.Rect.Offset(dx, dy); break;
-            case HighlightAnnotation highlight: highlight.Rect = highlight.Rect.Offset(dx, dy); break;
+            case HighlightAnnotation highlight:
+                highlight.Rect = highlight.Rect.Offset(dx, dy);
+                if(highlight.Points != null) highlight.Points = offsetPoints(highlight.Points, dx, dy);
+                break;
             case PixelateAnnotation pixelate: pixelate.Rect = pixelate.Rect.Offset(dx, dy); break;
             case BlurAnnotation blur: blur.Rect = blur.Rect.Offset(dx, dy); break;
             case LineAnnotation line: line.Points = offsetPoints(line.Points, dx, dy); break;
@@ -180,6 +183,7 @@ public static class AnnotationEditing {
         switch(copy) {
             case RectangleAnnotation rectangle: rectangle.Rect = resizeRect(rectangle.Rect, handle, down, pointer); break;
             case EllipseAnnotation ellipse: ellipse.Rect = resizeRect(ellipse.Rect, handle, down, pointer); break;
+            case HighlightAnnotation highlight when highlight.IsStroke: resizeStroke(highlight, handle, down, pointer); break;
             case HighlightAnnotation highlight: highlight.Rect = resizeRect(highlight.Rect, handle, down, pointer); break;
             case PixelateAnnotation pixelate: pixelate.Rect = resizeRect(pixelate.Rect, handle, down, pointer); break;
             case BlurAnnotation blur: blur.Rect = resizeRect(blur.Rect, handle, down, pointer); break;
@@ -201,6 +205,30 @@ public static class AnnotationEditing {
         if(rect.IsEmpty) return rect;
         HandleDrag drag = HandleDrag.Begin(rect, toSelectionHandle(handle), down);
         return drag.Update(pointer, Unbounded).Rect;
+    }
+
+    /// <summary>
+    /// Freier Marker-Strich: wie Freihand skaliert. Das umschließende Rechteck wird wie ein Rahmen gezogen; die Spitzen
+    /// (waagrecht 1 px breit) wandern mit, die Stifthöhe skaliert senkrecht mit, sodass die Form das neue Rechteck füllt.
+    /// </summary>
+    private static void resizeStroke(HighlightAnnotation highlight, ObjectHandle handle, PixelPoint down, PixelPoint pointer) {
+        PixelRect from = highlight.GetShapeBounds();
+        PixelRect to = resizeRect(from, handle, down, pointer);
+        if(from.IsEmpty || to.IsEmpty) return;
+        double height = highlight.PenHeight!.Value;
+        double scaleY = to.Height / (double)from.Height;
+        double newHeight = Math.Max(1, height * scaleY);
+        // waagrecht: linke Kanten der Spitzen von [from.X, from.Right − 1] nach [to.X, to.Right − 1]
+        List<PixelPoint> scaledX = AnnotationGeometry.ScalePoints(highlight.Points!, new PixelRect(from.X, 0, from.Width, 1), new PixelRect(to.X, 0, to.Width, 1));
+        List<PixelPoint> result = new List<PixelPoint>(scaledX.Count);
+        for(int i = 0; i < scaledX.Count; i++) {
+            // senkrecht: Mitten der Spitzen von [from.Y + h/2, from.Bottom − h/2] nach [to.Y + h′/2, to.Bottom − h′/2]
+            double y = to.Y + newHeight / 2 + (highlight.Points![i].Y - from.Y - height / 2) * scaleY;
+            result.Add(new PixelPoint(scaledX[i].X, (int)Math.Round(y, MidpointRounding.AwayFromZero)));
+        }
+        highlight.Points = result;
+        highlight.PenHeight = newHeight;
+        highlight.UpdateRect();
     }
 
     private static List<PixelPoint> moveEndpoint(List<PixelPoint> points, ObjectHandle handle, PixelPoint down, PixelPoint pointer, bool shift) {

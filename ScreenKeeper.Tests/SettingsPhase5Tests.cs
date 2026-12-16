@@ -165,6 +165,7 @@ public class SettingsPhase5Tests {
             s.DefaultTextBackground = true;
             s.DefaultSmooth = false;
             s.DefaultStampSize = 48;
+            s.DefaultMarkerPenHeight = 40;
             s.DefaultCursorKind = CursorKinds.Hand;
             s.CursorVisible = false;
             s.Autostart = true;

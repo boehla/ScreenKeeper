@@ -19,7 +19,7 @@ Erwartet: `0 Warning(s)`, `0 Error(s)` (bzw. `0 Warnung(en)`, `0 Fehler` bei deu
 dotnet test ScreenKeeper.Tests\ScreenKeeper.Tests.csproj
 ```
 
-Erwartet: `Passed!  - Failed: 0, Passed: 546, Skipped: 0, Total: 546` (Stand 0.17.0; 0.16.0: 497). In einer getrennten
+Erwartet: `Passed!  - Failed: 0, Passed: 574, Skipped: 0, Total: 574` (Stand 0.17.0; 0.16.0: 497). In einer getrennten
 Remotedesktop-Sitzung scheitern die drei `RenderServiceTests` `Render_FullImageIsIdentical`,
 `Render_DrawsCapturedCursorAtHotspot` und `Render_CutsRegionExactly` (kein Rendern ohne Bildschirm), ebenso
 `Version0150OcrTests.Storage_SaveNewCapture_WritesCrop_AndUpdateThumbnailRewritesIt` (rendert den Zuschnitt). Die
@@ -49,7 +49,7 @@ Testordner (`<Ordner>`) am besten unter `%TEMP%` anlegen, damit nichts im echten
 | `--capture --test-capture-timing --folder <Ordner>` | Editor vorwärmen (wie der Tray-Betrieb beim Start), dann 3× Aufnahme + Editor wie per Hotkey, Zeit bis zum sichtbaren Editor messen, Editor schließen | `warmUpMs=…`, `run=1 visibleMs=…` … `run=3 …`, `min=… max=… warmAvg=…` (Ziel: alle < 300) |
 | `--open <json>` | vorhandene Aufnahme im Editor öffnen (Vollbild bei gleicher Monitor-Anordnung, sonst Fenster) | Exit 0 nach dem Schließen; JSON neu geschrieben |
 | `--open <json> --test-select x,y,w,h` | Bereich setzen, nach 1 s in die Zwischenablage kopieren, schließen | Exit 0; Log: `Zwischenablage: w×h bei x,y` |
-| `--open <json> --test-annotate` | jedes Zeichenwerkzeug über echte Maus-Sequenzen bedienen (ab 0.17 auch „Fixe Textbox“ per Klick), verschieben, vergrößern, 3× Rückgängig/Wiederholen, speichern | Exit 0; Log: `Test: 13 Objekte hinzugefügt, 20 Rückgängig-Schritte, Typen: …` (alle 11 Typen; mindestens 20 Schritte, weniger als 21, wenn gemerkte Linienenden schon passen) |
+| `--open <json> --test-annotate` | jedes Zeichenwerkzeug über echte Maus-Sequenzen bedienen (ab 0.17 auch „Fixe Textbox“ per Klick und den Marker-Stift als sich kreuzende Schleife mit Höhenänderung unterwegs), verschieben, vergrößern, 3× Rückgängig/Wiederholen, speichern | Exit 0; Log: `Test: Marker-Stift N Punkte, B×H bei X,Y (Höhe 24 → 26)` und `Test: 14 Objekte hinzugefügt, 21 Rückgängig-Schritte, Typen: …` (alle 11 Typen; mindestens 21 Schritte, weniger als 22, wenn gemerkte Linienenden schon passen) |
 | `--open <json> --test-magnifier` | Lupen-Zoom und -Größe über dieselben Wege wie Rad und +/- je einen Schritt ändern, Tastenhilfe prüfen, „Letzten Bereich“ mit einem Bereich in der Bildmitte übernehmen; speichert keine Einstellungen | Exit 0; `zoom=8->9 size=160->170 changed=True pendingSave=True`, `hints="…" hintsOk=True mode=…`, `lastSelection state=… applied=… selectionOk=True undoSteps=…` (Vollbild: `Available`/`True`/`1`, Fenster: `OtherLayout`/`False`/`0`) |
 | `--render <json> <out.png> --region selection\|full\|monitor:<n>` | Dokument mit Zeichnungen rendern (derselbe Weg wie der Export) | Pfad von `out.png` |
 | `--history --folder <Ordner> --test-history` | History öffnen, alle Einträge nachladen, Kennzahlen ausgeben, schließen | `entries=60 … firstBlockMs=…`, `total=… allMs=…`, `bindingErrors=0` |
@@ -152,7 +152,8 @@ Nicht automatisierbar (braucht eine echte Remotedesktop-Verbindung bzw. Fokus un
 5. Aufnahme mit anderer Monitor-Anordnung aus der History (Fenster-Editor): Rad scrollt, Strg+Rad zoomt die Ansicht,
    **Alt+Rad** ändert den Lupen-Zoom; Zeile `Alt+Rad: …`; nach dem Loslassen von Alt ist das Fenstermenü nicht aktiv
    (der nächste Tastendruck wirkt normal).
-6. Einstellungen → „Tastenhilfe unter der Lupe anzeigen“ aus → nächster Editor ohne die Zeile.
+6. Einstellungen → „Tastenhilfe unter der Lupe, am Nummern-Stempel und am Marker-Stift anzeigen“ aus → nächster
+   Editor ohne die Zeile.
 
 **Letzten Bereich** (Vollbild-Editor):
 
@@ -218,18 +219,20 @@ das Feld für das Werkzeug „Fixe Textbox“, siehe den Abschnitt danach):
 wenn das eigene Layout erhalten bleiben soll):
 
 1. Leiste: 9 Werkzeug-Knöpfe – Bereich, Auswahl, Rechteck, Pfeil, Textmarker, T, Verpixeln, Stempel, Text auswählen.
-   Rechteck, Pfeil, T, Verpixeln und Stempel tragen unten rechts ein kleines Dreieck, die übrigen nicht.
+   Rechteck, Pfeil, Textmarker (mit Marker-Stift), T, Verpixeln und Stempel tragen unten rechts ein kleines Dreieck, die
+   übrigen nicht.
 2. Maus auf „Rechteck“ (ohne Klick): nach kurzer Zeit (ca. 0,15 s) klappt darunter eine Spalte mit „Ellipse“ aus –
    gleiche Knopfgröße und Hintergrund wie die Leiste, Knopf genau unter dem Rechteck, keine Lücke; Tooltip in der
    Spalte. Die Leiste ändert Breite und Lage nicht. Bei „Pfeil“: Linie, Freihand (in dieser Reihenfolge).
 3. Von „Rechteck“ in die Spalte fahren: sie bleibt offen. Spalte und Knopf verlassen: sie schließt kurz danach. Über
-   „Rechteck“ zu „Pfeil“ wechseln: nur noch die Spalte von „Pfeil“ ist offen. Über Einzel-Knöpfen (Bereich, Textmarker)
+   „Rechteck“ zu „Pfeil“ wechseln: nur noch die Spalte von „Pfeil“ ist offen. Über Einzel-Knöpfen (Bereich, Text auswählen)
    klappt nichts aus.
 4. In der Spalte „Ellipse“ klicken: Ellipse aktiv (Knopf in der Leiste blau, Symbol jetzt Ellipse), Spalte zu; erneutes
    Überfahren zeigt „Rechteck“ in der Spalte. Klick auf den Gruppen-Knopf aktiviert sofort die Ellipse. Ein Klick in die
    Spalte zeichnet nichts auf das Bild; danach funktionieren Tastenkürzel sofort (z. B. R, Strg+Z).
 5. Kürzel: R → Rechteck rückt in die Leiste; L / F → Linie bzw. Freihand im Pfeil-Knopf; T, T → wechselt zwischen
-   „T“ und „T im Rahmen“ im Text-Knopf; B, N, M, P entsprechend. Werkzeug „Bereich“ + Rechtsklick → „Auswahl“
+   „T“ und „T im Rahmen“ im Text-Knopf; H, H → wechselt zwischen Textmarker und Marker-Stift im Textmarker-Knopf;
+   B, N, M, P entsprechend. Werkzeug „Bereich“ + Rechtsklick → „Auswahl“
    hervorgehoben; Pfeil zeichnen + Esc → „Auswahl“.
 6. Leiste unten (Bereich bis knapp über den unteren Monitorrand ziehen, Leiste steht darüber bzw. am unteren Rand;
    oder ohne Bereich ausweichen lassen): Spalte klappt nach oben aus, ebenfalls ohne Lücke. Auf einem zweiten Monitor
@@ -244,19 +247,19 @@ wenn das eigene Layout erhalten bleiben soll):
 **Werkzeuge umziehen und zurücksetzen** (ab 0.17, frische Aufnahme per Druck; vorher `settings.json` sichern):
 
 1. Tooltip von „Rechteck“ (Gruppe mit Spalte): zweite Zeile „Gedrückt halten und ziehen: Werkzeug umsortieren“;
-   Textmarker, Bereich und die Knöpfe in einer Spalte ohne diese Zeile.
-2. Kurzer Klick auf „Textmarker“ (auch mit leichtem Verrutschen, auch 0,3 s gedrückt): Werkzeug wird aktiv wie bisher.
+   Text auswählen, Bereich und die Knöpfe in einer Spalte ohne diese Zeile.
+2. Kurzer Klick auf „Text auswählen“ (auch mit leichtem Verrutschen, auch 0,3 s gedrückt): Werkzeug wird aktiv wie bisher.
    0,4 s ruhig halten: ein größeres, halbtransparentes Symbol hängt am Zeiger, der Knopf ist abgedunkelt; sofort an
    derselben Stelle loslassen: nichts ändert sich, kein Werkzeugwechsel.
-3. „Textmarker“ abheben und auf die Mitte von „Rechteck“ ziehen: weißer Rahmen um „Rechteck“, die Spalte klappt aus;
-   Loslassen auf dem Knopf: Leiste einen Knopf schmaler, Spalte von „Rechteck“ = Ellipse, Textmarker; aktives
-   Werkzeug unverändert (nicht Textmarker). In die Spalte fahren: waagrechter Strich zwischen bzw. über/unter den
+3. „Text auswählen“ abheben und auf die Mitte von „Rechteck“ ziehen: weißer Rahmen um „Rechteck“, die Spalte klappt aus;
+   Loslassen auf dem Knopf: Leiste einen Knopf schmaler, Spalte von „Rechteck“ = Ellipse, Text auswählen; aktives
+   Werkzeug unverändert (nicht Text auswählen). In die Spalte fahren: waagrechter Strich zwischen bzw. über/unter den
    Einträgen; an einer Stelle loslassen → Reihenfolge entsprechend (nächstes Überfahren prüfen).
 4. „Ellipse“ aus der Spalte abheben und an den Rand zwischen „Auswahl“ und „Rechteck“ (äußeres Viertel eines Knopfs)
    ziehen: senkrechter Strich; Loslassen → eigener Knopf an dieser Stelle. Ebenso ganz links an der Leistenkante und
    direkt hinter dem letzten Werkzeug-Knopf (vor „Letzter Bereich“).
 5. „Linie“ aus der Pfeil-Spalte nach unten ins Bild ziehen und loslassen: eigener Knopf rechts neben „Pfeil“; kein
-   Strich gezeichnet, kein Bereich begonnen. „Textmarker“ (Einzel-Knopf) ins Bild bzw. auf Optionen/Rückgängig: nichts
+   Strich gezeichnet, kein Bereich begonnen. „Text auswählen“ (Einzel-Knopf) ins Bild bzw. auf Optionen/Rückgängig: nichts
    ändert sich.
 6. Abbrechen: während des Ziehens Esc (Editor bleibt offen, Werkzeug bleibt), Rechtsklick, Alt+Tab – jeweils keine
    Änderung, Abbild weg, Knopf wieder normal hell; danach normale Klicks und Kürzel funktionieren.
@@ -326,6 +329,37 @@ wenn das eigene Layout erhalten bleiben soll):
 5. Rechteck zeichnen, Esc → Werkzeug „Auswahl“, Rechteck noch ausgewählt; Esc → Editor zu.
    Mit „Bereich“ aktiv schließt Esc sofort, auch mit ausgewähltem Objekt.
 6. T, klicken, etwas tippen, Esc → Text bleibt stehen und ist ausgewählt, Werkzeug „Auswahl“ aktiv; Esc → Editor zu.
+
+**Marker-Stift** (ab 0.17, frische Aufnahme mit Text per Druck; Fenster-Editor zusätzlich über eine Aufnahme mit anderer
+Monitor-Anordnung):
+
+1. Textmarker-Knopf überfahren: Spalte mit „Marker-Stift“ (eigenes Symbol, Tooltip „Marker-Stift (H) – …“). H → Textmarker,
+   H → Marker-Stift (rückt in die Leiste), H → Textmarker; R, dann H → das zuletzt benutzte der beiden.
+2. Marker-Stift aktiv: am Zeiger ein schmaler senkrechter Balken in Markerfarbe wie ein Textcursor, 24 px hoch, mittig
+   um die Mausposition, auf hellem und dunklem Untergrund gut zu sehen; darunter „+/-: Höhe 24“. Optionen: Farbe und
+   „−  24 px  +“. Kein Fadenkreuz: der Balken ist der Zeiger (auch bei Höhe 6 und in stark verkleinerter Ansicht gut zu
+   sehen); über Anfassern, der Werkzeugleiste und beim Verschieben der Ansicht erscheint der normale Zeiger.
+3. Frei über Text ziehen (Bögen, auch senkrecht, eine Schleife, die sich kreuzt, und mehrmals hin und her über dieselbe
+   Stelle): die Spitze markiert genau den überstrichenen Weg in Vorschau-Höhe, ohne Löcher, überall gleich hell (nicht
+   dunkler, wo mehrfach überstrichen), Text darunter bleibt dunkel; die Vorschau folgt der Maus. Loslassen: Strich
+   ausgewählt, Auswahlrahmen umschließt die Form, Strg+Z nimmt ihn in einem Schritt zurück. Klick ohne Ziehen: nichts.
+   Mit gedrückter Shift-Taste ziehen: gerader Balken auf der Zeile des Startpunkts (Auf- und Abbewegungen zählen
+   nicht), die Vorschau bleibt auf dieser Zeile; Shift während des Ziehens drücken/loslassen schaltet beim nächsten
+   Bewegen um.
+4. **+**/**-** (Hauptreihe und Ziffernblock), ohne die Maus zu bewegen: Vorschau, Hinweis und Anzeige in der Leiste ändern
+   sich sofort in 2er-Schritten (6 … 200, an den Grenzen sind −/+ ausgegraut). Während des Ziehens: der ganze laufende
+   Strich wird sofort höher/niedriger. Mit dem gerade gezeichneten (ausgewählten) Strich: nur die Stifthöhe ändert sich,
+   der Strich nicht (kein Rückgängig-Schritt).
+5. Klick neben die Form, aber in ihr umschließendes Rechteck (z. B. innen in einer Schleife): wählt den Strich nicht aus.
+   Strich verschieben, an einem Eck-Anfasser vergrößern (Form und Höhe wachsen mit), Farbe ändern, Strg+D: alles wie bei
+   anderen Objekten, jeweils mit Rückgängig. Nahe am Bildrand: Form am Rand abgeschnitten.
+6. Vorschau weg: über dem ausgewählten Strich (Zeiger zum Verschieben), über der Werkzeugleiste, beim Verschieben der
+   Ansicht (Leertaste/mittlere Taste); Fenster-Editor mit Strg+Rad: Vorschau und Hinweis zoomen mit. Einstellung
+   „Tastenhilfe“ aus → kein Hinweis. Strg+C/Export und Vorschaubild der History: keine Vorschau, Strich wie im Editor.
+   Ein langer, wilder Strich über einen Full-HD-Monitor bleibt beim Zeichnen flüssig.
+7. Editor schließen, neue Aufnahme: Höhe wie zuletzt (`settings.json`: `defaultMarkerPenHeight`). Ein gespeichertes
+   `toolGroups` ohne `markerPen` (z. B. Textmarker vorher in die Rechteck-Gruppe gezogen): der Marker-Stift steht direkt
+   hinter dem Textmarker in dessen Gruppe, das übrige Layout bleibt.
 
 ## 6. Kodierung
 

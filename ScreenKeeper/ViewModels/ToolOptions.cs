@@ -1,5 +1,6 @@
 ﻿using ScreenKeeper.Models;
 using ScreenKeeper.Services;
+using ScreenKeeper.ViewModels.Tools;
 
 namespace ScreenKeeper.ViewModels;
 
@@ -54,6 +55,9 @@ public sealed class ToolOptions {
     public int BlurRadius { get; set; } = 8;
 
     public double StampSize { get; set; } = 32;
+
+    /// <summary>Höhe des Marker-Stifts in Bildpixeln (<see cref="MarkerPenTool.MinHeight"/> … <see cref="MarkerPenTool.MaxHeight"/>).</summary>
+    public int MarkerPenHeight { get; set; } = MarkerPenTool.DefaultHeight;
 
     public string CursorKind { get; set; } = CursorKinds.Arrow;
 
@@ -121,6 +125,7 @@ public sealed class ToolOptions {
             BlockSize = settings.DefaultBlockSize,
             BlurRadius = settings.DefaultBlurRadius,
             StampSize = settings.DefaultStampSize,
+            MarkerPenHeight = MarkerPenTool.ClampHeight(settings.DefaultMarkerPenHeight),
             CursorKind = settings.DefaultCursorKind,
             LineStartCap = LineCaps.Normalize(settings.DefaultLineStartCap, LineAnnotation.DefaultStartCap),
             LineEndCap = LineCaps.Normalize(settings.DefaultLineEndCap, LineAnnotation.DefaultEndCap),
@@ -148,6 +153,7 @@ public sealed class ToolOptions {
             || settings.DefaultBlockSize != BlockSize
             || settings.DefaultBlurRadius != BlurRadius
             || settings.DefaultStampSize != StampSize
+            || settings.DefaultMarkerPenHeight != MarkerPenHeight
             || settings.DefaultCursorKind != CursorKind
             || settings.DefaultLineStartCap != LineStartCap
             || settings.DefaultLineEndCap != LineEndCap
@@ -169,6 +175,7 @@ public sealed class ToolOptions {
         settings.DefaultBlockSize = BlockSize;
         settings.DefaultBlurRadius = BlurRadius;
         settings.DefaultStampSize = StampSize;
+        settings.DefaultMarkerPenHeight = MarkerPenHeight;
         settings.DefaultCursorKind = CursorKind;
         settings.DefaultLineStartCap = LineStartCap;
         settings.DefaultLineEndCap = LineEndCap;

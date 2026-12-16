@@ -10,7 +10,7 @@ namespace ScreenKeeper.Views;
 /// <summary>
 /// Testhilfe für automatisierte Prüfungen (<c>--open &lt;json&gt; --test-annotate</c>, nicht dokumentiert): bedient die
 /// echten Werkzeuge über Maus-Sequenzen (PointerDown/Move/Up), legt je ein Objekt jedes Typs an (Rechteck gefüllt, Linie,
-/// Pfeil und Freihand mit Endsymbolen), verschiebt und
+/// Pfeil und Freihand mit Endsymbolen, Textmarker auch als freier Marker-Stift-Strich), verschiebt und
 /// vergrößert Objekte, macht 3× Rückgängig und 3× Wiederholen, prüft das Dokument, speichert und schließt.
 /// </summary>
 public partial class EditorWindow {
@@ -83,6 +83,7 @@ public partial class EditorWindow {
 
         PixelPoint highlight = origin(1, 1);
         testDrag(HighlightTool.ToolKey, highlight, offset(highlight, size, size / 3), ModifierKeys.None);
+        testMarkerPen(origin(2, 2), size);
         PixelPoint pixelate = origin(2, 1);
         testDrag(PixelateTool.ToolKey, pixelate, offset(pixelate, size, size / 2), ModifierKeys.None);
         PixelPoint blur = origin(3, 1);
@@ -116,10 +117,10 @@ public partial class EditorWindow {
             Log.Error(new InvalidOperationException(message), message);
             Console.Error.WriteLine(message);
         }
-        // 13 neue Objekte (2 Stempel, 2 Texte) + Füllfarbe + 5 Linienenden + Verschieben + Größe ändern
-        if(steps < 20) {
+        // 14 neue Objekte (2 Stempel, 2 Texte, 2 Textmarker) + Füllfarbe + 5 Linienenden + Verschieben + Größe ändern
+        if(steps < 21) {
             TestFailed = true;
-            Log.Warn($"Test: nur {steps} Rückgängig-Schritte (erwartet mindestens 20)");
+            Log.Warn($"Test: nur {steps} Rückgängig-Schritte (erwartet mindestens 21)");
         }
         List<string> problems = new List<string>();
         if(!document.Annotations.OfType<RectangleAnnotation>().Any(r => r.Fill == testFillColor)) problems.Add("kein Rechteck mit Füllfarbe");
@@ -134,6 +135,35 @@ public partial class EditorWindow {
         }
         // Export über denselben Render-Pfad (darf nicht werfen)
         AppServices.Render.Render(document, original, viewModel.ImageBounds);
+    }
+
+    /// <summary>
+    /// Marker-Stift (ab 0.17): eine sich selbst überschneidende Schleife frei ziehen und unterwegs die Höhe ändern (wie mit
+    /// +) – es muss ein freier Strich mit der neuen Höhe entstehen, dessen Rechteck die Form umschließt und der seine
+    /// Mitte trifft. Die Höhe wird danach zurückgestellt (im Testmodus wird ohnehin nichts gespeichert).
+    /// </summary>
+    private void testMarkerPen(PixelPoint from, int size) {
+        viewModel.SelectToolByKey(MarkerPenTool.ToolKey);
+        int height = viewModel.Options.MarkerPenHeight;
+        viewModel.PointerDown(PointerInput.AtPixel(from, ModifierKeys.None) with { ClickCount = 1 });
+        // liegende Acht: kreuzt sich in der Mitte
+        for(int i = 1; i <= 32; i++) {
+            double angle = i * Math.PI * 2 / 32;
+            PixelPoint point = offset(from, (int)Math.Round(size / 2.0 * (1 - Math.Cos(angle))), (int)Math.Round(size / 4.0 * Math.Sin(2 * angle)));
+            viewModel.PointerMove(PointerInput.AtPixel(point, ModifierKeys.None));
+            if(i == 16) viewModel.ChangeMarkerPenHeight(height < MarkerPenTool.MaxHeight ? 1 : -1);
+        }
+        viewModel.PointerUp(PointerInput.AtPixel(from, ModifierKeys.None));
+        int expectedHeight = viewModel.Options.MarkerPenHeight;
+        if(viewModel.SelectedAnnotation is not HighlightAnnotation stroke || !stroke.IsStroke || stroke.PenHeight != expectedHeight
+            || stroke.Points!.Count < 3 || stroke.Rect != stroke.GetShapeBounds()
+            || !AnnotationHitTesting.HitTest(stroke, from.X + size / 2 + 0.5, from.Y + 0.5, 0, viewModel.Measure)) {
+            HighlightAnnotation? found = viewModel.SelectedAnnotation as HighlightAnnotation;
+            throw new InvalidOperationException($"Marker-Stift: kein passender freier Strich (Höhe {found?.PenHeight}, {found?.Points?.Count} Punkte, Rechteck {found?.Rect})");
+        }
+        while(viewModel.Options.MarkerPenHeight != height && viewModel.ChangeMarkerPenHeight(Math.Sign(height - viewModel.Options.MarkerPenHeight))) {
+        }
+        Log.Info($"Test: Marker-Stift {stroke.Points.Count} Punkte, {stroke.Rect.Width}×{stroke.Rect.Height} bei {stroke.Rect.X},{stroke.Rect.Y} (Höhe {height} → {expectedHeight})");
     }
 
     private void testDrag(string toolKey, PixelPoint from, PixelPoint to, ModifierKeys modifiers) {

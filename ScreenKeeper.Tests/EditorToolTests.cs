@@ -68,8 +68,8 @@ public class EditorToolTests {
     public void AllTools_AreRegistered_WithShortcuts() {
         Sta.Run(() => {
             EditorViewModel vm = create();
-            // 15 ab 0.17 (Text aufgeteilt in „Fixe Schriftgröße“ und „Fixe Textbox“)
-            Assert.Equal(15, vm.Tools.Count);
+            // 15 ab 0.17 (Text aufgeteilt in „Fixe Schriftgröße“ und „Fixe Textbox“), 16 mit dem Marker-Stift
+            Assert.Equal(16, vm.Tools.Count);
             Assert.Same(vm.SelectionTool, vm.Tools[0].Tool);
             foreach(Key key in new[] { Key.S, Key.R, Key.E, Key.L, Key.A, Key.F, Key.T, Key.H, Key.P, Key.B, Key.N, Key.M, Key.I }) {
                 string? toolKey = ToolShortcuts.GetToolKey(key);
@@ -77,7 +77,7 @@ public class EditorToolTests {
                 Assert.NotNull(vm.FindTool(toolKey!));
             }
             Assert.Null(ToolShortcuts.GetToolKey(Key.Z));
-            Assert.Equal(14, vm.Tools.Select(t => t.Tool.Key).Distinct().Count(k => k != SelectionTool.ToolKey));
+            Assert.Equal(15, vm.Tools.Select(t => t.Tool.Key).Distinct().Count(k => k != SelectionTool.ToolKey));
         });
     }
 

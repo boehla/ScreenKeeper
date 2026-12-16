@@ -282,6 +282,7 @@ public sealed partial class EditorViewModel : ViewModelBase {
         ToolLayout.Show(tool.Key);
         updateToolGroupStates();
         if(tool is TextToolBase) lastTextToolKey = tool.Key;
+        if(tool is HighlightTool || tool is MarkerPenTool) lastHighlightToolKey = tool.Key;
         // Zeichenwerkzeuge zeigen ihre eigenen Optionen; die Objektauswahl gilt nur für „Auswahl“ und „Bereich“
         if(!isSelectingTool(tool)) selectedAnnotationId = null;
         tool.Activate();

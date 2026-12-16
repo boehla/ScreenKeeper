@@ -17,7 +17,8 @@ Backup. Bereich, Zeichnungen und virtuelle Maus liegen getrennt davon in einer J
 - **Vollbild-Editor** 1:1 über alle Monitore: Bereich aufziehen, 8 Anfasser, Lupe mit Pixelraster, Fadenkreuz,
   Koordinaten und Farbwert (Zoom per Mausrad, Größe per +/- direkt im Editor), Pfeiltasten bewegen um genau 1 Pixel
   (Shift: 10); **„Letzten Bereich“** (Strg+L) setzt den zuletzt gewählten Bereich an derselben Bildschirmstelle.
-- **Zeichenwerkzeuge** als nachträglich änderbare Objekte: Rechteck, Ellipse, Linie, Pfeil, Freihand, Text, Textmarker,
+- **Zeichenwerkzeuge** als nachträglich änderbare Objekte: Rechteck, Ellipse, Linie, Pfeil, Freihand, Text, Textmarker
+  (Rechteck oder Marker-Stift),
   Verpixeln, Weichzeichnen, Nummern-Stempel, virtuelle Maus. Verpixeln und Weichzeichnen sind nicht destruktiv.
 - **Rückgängig / Wiederholen** für alles, auch für den Bereich.
 - **Kommentar** je Aufnahme: freier, mehrzeiliger Text über den Sprechblasen-Knopf im Editor oder in der History

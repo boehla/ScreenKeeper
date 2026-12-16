@@ -149,6 +149,9 @@ public sealed class AppSettings {
     /// <summary>Zuletzt verwendeter Durchmesser des Nummern-Stempels (Bildpixel).</summary>
     public double DefaultStampSize { get; set; } = 32;
 
+    /// <summary>Zuletzt verwendete Höhe des Marker-Stifts (Bildpixel, ab 0.17).</summary>
+    public int DefaultMarkerPenHeight { get; set; } = ViewModels.Tools.MarkerPenTool.DefaultHeight;
+
     /// <summary>Zuletzt verwendete Zeigerart der virtuellen Maus (captured, arrow, hand, ibeam).</summary>
     public string DefaultCursorKind { get; set; } = CursorKinds.Arrow;
 
@@ -246,6 +249,8 @@ public sealed class AppSettings {
         if(DefaultBlockSize < 2 || DefaultBlockSize > 200) DefaultBlockSize = defaults.DefaultBlockSize;
         if(DefaultBlurRadius < 1 || DefaultBlurRadius > 200) DefaultBlurRadius = defaults.DefaultBlurRadius;
         if(DefaultStampSize < 8 || DefaultStampSize > 400 || double.IsNaN(DefaultStampSize)) DefaultStampSize = defaults.DefaultStampSize;
+        if(DefaultMarkerPenHeight < ViewModels.Tools.MarkerPenTool.MinHeight || DefaultMarkerPenHeight > ViewModels.Tools.MarkerPenTool.MaxHeight) DefaultMarkerPenHeight = defaults.DefaultMarkerPenHeight;
+        DefaultMarkerPenHeight -= DefaultMarkerPenHeight % 2;
         if(DefaultCursorKind != CursorKinds.Captured && DefaultCursorKind != CursorKinds.Arrow && DefaultCursorKind != CursorKinds.Hand && DefaultCursorKind != CursorKinds.IBeam) DefaultCursorKind = defaults.DefaultCursorKind;
         // Füllung: altes bool-Feld übernehmen (nur wenn noch keine Füllfarbe gesetzt ist), ungültige Farben → keine Füllung
         DefaultFillColor ??= "";

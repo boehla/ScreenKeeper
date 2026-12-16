@@ -19,9 +19,28 @@
   „…“ gekürzt (WPF kürzt `FormattedText` standardmäßig), im Eingabefeld dagegen ganz gezeigt. Jetzt wird es überall
   innerhalb des Worts umbrochen – gleiche Zeilen beim Zeichnen, Exportieren und Bearbeiten, die Höhe wächst mit. In
   festen Feldern gilt derselbe Umbruch (statt „…“); was nicht ins Feld passt, wird wie bisher abgeschnitten.
-- **Werkzeug-Gruppen:** Die Leiste zeigt statt 15 nur noch 9 Werkzeug-Knöpfe: Bereich · Auswahl · Formen
-  (Rechteck, Ellipse) · Striche (Pfeil, Linie, Freihand) · Textmarker · Text (Fixe Schriftgröße, Fixe Textbox) ·
-  Unkenntlich (Verpixeln, Weichzeichnen) · Stempel (Nummern-Stempel, Virtuelle Maus) · Text auswählen. Knöpfe mit
+- **Marker-Stift:** neues Werkzeug neben dem Textmarker (gleiche Gruppe, Spalte beim Überfahren). Wie mit einem echten
+  Markerstift: gedrückt ziehen führt eine senkrechte Stiftspitze (um die Maus zentriert) frei entlang des Mauswegs,
+  markiert ist die ganze überstrichene Fläche – auch bei senkrechten Bewegungen, Schleifen und Selbstüberschneidungen
+  ohne Löcher; hin und her bzw. mehrfach über dieselbe Stelle wird innerhalb eines Strichs nicht dunkler. Mit **Shift**
+  entsteht ein gerader waagrechter Balken auf der Zeile des Startpunkts (während des Ziehens umschaltbar). Ein Klick
+  ohne Ziehen bzw. ein Strich unter 3 px Ausdehnung legt nichts an. Die Höhe der Spitze (Bildpixel, Standard 24, 6–200
+  in 2er-Schritten) ändern **+**/**-** (auch Ziffernblock) bzw. „−“/„+“ in den Optionen der Werkzeugleiste – auch
+  während des Ziehens (der ganze laufende Strich passt sich sofort an); der zuletzt gezeichnete, noch ausgewählte Strich
+  bleibt dabei unverändert. Gemerkt als `defaultMarkerPenHeight` in `settings.json`. Am Zeiger zeigt ein schmaler
+  senkrechter Balken wie ein Textcursor (Markerfarbe, dunkle und helle Kontrastkante, zoomt mit; ersetzt das Fadenkreuz, nie im Export) genau Höhe und
+  Lage der Spitze, darunter „+/-: Höhe 24“ (Einstellung „Tastenhilfe“). Ergebnis ist ein Textmarker (`highlight`) mit
+  den neuen optionalen Feldern `points` und `penHeight`; `rect` bleibt das umschließende Rechteck (ältere Versionen
+  zeigen dort ein Rechteck), gerade Shift-Striche sind normale Rechteck-Textmarker. Farbe, Verschieben, Größe ändern
+  (Punkte und Höhe skalieren wie bei Freihand), Treffertest auf die tatsächliche Form, Duplizieren und Rückgängig
+  funktionieren wie gewohnt; gerechnet wird beim Zeichnen nur in den überstrichenen 256-px-Kacheln. **H** wählt das zuletzt
+  benutzte der beiden Marker-Werkzeuge, ist eins aktiv, wechselt H zum anderen. Ein schon gespeichertes
+  Werkzeug-Layout bekommt den Marker-Stift in die Gruppe, in der der Textmarker gerade steckt; allgemein kommen
+  fehlende Werkzeuge jetzt zu ihren Geschwistern aus dem Standard-Layout statt als Einzel-Knöpfe ans Ende.
+- **Werkzeug-Gruppen:** Die Leiste zeigt statt 16 nur noch 9 Werkzeug-Knöpfe: Bereich · Auswahl · Formen
+  (Rechteck, Ellipse) · Striche (Pfeil, Linie, Freihand) · Marker (Textmarker, Marker-Stift) · Text (Fixe
+  Schriftgröße, Fixe Textbox) · Unkenntlich (Verpixeln, Weichzeichnen) · Stempel (Nummern-Stempel, Virtuelle Maus) ·
+  Text auswählen. Knöpfe mit
   mehreren Werkzeugen tragen ein kleines Dreieck; nach ca. 0,15 s über dem Knopf klappt eine Spalte mit den übrigen
   Werkzeugen aus (nach unten, ohne Platz nach oben), ein Klick dort aktiviert das Werkzeug. Der Knopf zeigt immer das
   zuletzt gewählte Werkzeug der Gruppe – auch nach Tastenkürzel, Rechtsklick oder Esc – und merkt es sich über das

@@ -60,13 +60,15 @@ public class Version0170ToolDragTests {
         Assert.Equal(2, target.IndexInGroup);
         Assert.Equal(2, target.HoverGroup);
         Assert.Equal(-1, target.FlyoutInsertIndex);
-        // auch ein Einzel-Knopf ist ein Ziel (wird zur Gruppe); mittlere Hälfte des Knopfs zählt
-        ToolDropTarget onSingle = find(layout, EllipseTool.ToolKey, new Point(button(4).Left + buttonSize * 0.26, 20));
-        Assert.Equal(new ToolDropTarget(ToolDropKind.Group, 4, 1) { HoverGroup = 4 }, onSingle);
+        // auch ein Einzel-Knopf („Auswahl“) ist ein Ziel (wird zur Gruppe); mittlere Hälfte des Knopfs zählt
+        ToolDropTarget onSingle = find(layout, EllipseTool.ToolKey, new Point(button(1).Left + buttonSize * 0.26, 20));
+        Assert.Equal(new ToolDropTarget(ToolDropKind.Group, 1, 1) { HoverGroup = 1 }, onSingle);
 
         Assert.True(layout.Drop(HighlightTool.ToolKey, target));
         Assert.Equal(new[] { "rectangle", "ellipse", "highlight" }, layout.Groups[2].Tools);
-        Assert.Equal(8, layout.Groups.Count);
+        // der Marker-Stift bleibt in der alten Gruppe zurück
+        Assert.Equal(new[] { "markerPen" }, layout.Groups[4].Tools);
+        Assert.Equal(9, layout.Groups.Count);
     }
 
     [Fact]
@@ -93,16 +95,17 @@ public class Version0170ToolDragTests {
     [Fact]
     public void OwnButton_AndGapsBesideOwnSingleButton_AreNoTarget() {
         ToolbarLayout layout = new ToolbarLayout();
-        string key = HighlightTool.ToolKey;
+        // „Auswahl“ (Einzel-Knopf, Index 1; ab dem Marker-Stift ist der Textmarker kein Einzel-Knopf mehr)
+        string key = ObjectSelectTool.ToolKey;
         // eigener Knopf: kein Ziel, seine Spalte (hier keine) dürfte aber ausklappen
-        ToolDropTarget own = find(layout, key, center(4));
+        ToolDropTarget own = find(layout, key, center(1));
         Assert.Equal(ToolDropKind.None, own.Kind);
-        Assert.Equal(4, own.HoverGroup);
-        Assert.Equal(ToolDropKind.None, find(layout, key, new Point(button(4).Left + 2, 20)).Kind);
-        Assert.Equal(ToolDropKind.None, find(layout, key, new Point(button(4).Right - 2, 20)).Kind);
-        Assert.Equal(ToolDropKind.None, find(layout, key, new Point(button(3).Right - 2, 20)).Kind);
+        Assert.Equal(1, own.HoverGroup);
+        Assert.Equal(ToolDropKind.None, find(layout, key, new Point(button(1).Left + 2, 20)).Kind);
+        Assert.Equal(ToolDropKind.None, find(layout, key, new Point(button(1).Right - 2, 20)).Kind);
+        Assert.Equal(ToolDropKind.None, find(layout, key, new Point(button(0).Right - 2, 20)).Kind);
         // eine Lücke weiter verschiebt den Knopf
-        Assert.Equal(new ToolDropTarget(ToolDropKind.Gap, ToolbarIndex: 6), find(layout, key, new Point(button(5).Right - 2, 20)));
+        Assert.Equal(new ToolDropTarget(ToolDropKind.Gap, ToolbarIndex: 3), find(layout, key, new Point(button(2).Right - 2, 20)));
         // eigene Gruppe mit mehreren Werkzeugen: auf den Knopf = nichts, in die Lücke daneben = herauslösen
         Assert.Equal(ToolDropKind.None, find(layout, ArrowTool.ToolKey, center(3)).Kind);
         Assert.Equal(new ToolDropTarget(ToolDropKind.Gap, ToolbarIndex: 3), find(layout, LineTool.ToolKey, new Point(button(3).Left + 2, 20)));
@@ -117,8 +120,8 @@ public class Version0170ToolDragTests {
         // Optionsbereich und Aktions-Knöpfe rechts vom Werkzeugbereich sind kein Ziel: zählt wie „ins Freie“
         Point options = new Point(button(8).Right + 60, 20);
         Assert.Equal(free, find(layout, EllipseTool.ToolKey, options));
-        Assert.Equal(ToolDropTarget.None, find(layout, HighlightTool.ToolKey, below));
-        Assert.Equal(ToolDropTarget.None, find(layout, HighlightTool.ToolKey, options));
+        Assert.Equal(ToolDropTarget.None, find(layout, ObjectSelectTool.ToolKey, below));
+        Assert.Equal(ToolDropTarget.None, find(layout, ObjectSelectTool.ToolKey, options));
 
         Assert.True(layout.Drop(EllipseTool.ToolKey, free));
         Assert.Equal(new[] { "rectangle" }, layout.Groups[2].Tools);
@@ -164,21 +167,25 @@ public class Version0170ToolDragTests {
         layout.Show(LineTool.ToolKey);
         // Spalte der Striche: arrow, freehand
         double x = center(3).X;
-        ToolDropTarget above = find(layout, HighlightTool.ToolKey, new Point(x, flyoutItem(3, 0).Top + 5), 3);
+        // gezogen wird „Auswahl“ (Einzel-Knopf)
+        string key = ObjectSelectTool.ToolKey;
+        ToolDropTarget above = find(layout, key, new Point(x, flyoutItem(3, 0).Top + 5), 3);
         Assert.Equal(new ToolDropTarget(ToolDropKind.Group, 3, 0) { FlyoutInsertIndex = 0 }, above);
-        ToolDropTarget between = find(layout, HighlightTool.ToolKey, new Point(x, flyoutItem(3, 0).Bottom - 5), 3);
+        ToolDropTarget between = find(layout, key, new Point(x, flyoutItem(3, 0).Bottom - 5), 3);
         Assert.Equal(new ToolDropTarget(ToolDropKind.Group, 3, 2) { FlyoutInsertIndex = 1 }, between);
-        ToolDropTarget last = find(layout, HighlightTool.ToolKey, new Point(x, flyoutItem(3, 1).Bottom + 2), 3);
+        ToolDropTarget last = find(layout, key, new Point(x, flyoutItem(3, 1).Bottom + 2), 3);
         Assert.Equal(new ToolDropTarget(ToolDropKind.Group, 3, 3) { FlyoutInsertIndex = 2 }, last);
         // die Spalte hat Vorrang vor der Leiste, wo sie über ihr liegt (unterer Innenabstand)
-        Assert.Equal(0, find(layout, HighlightTool.ToolKey, new Point(x, top + buttonSize + 2), 3).FlyoutInsertIndex);
-        // ohne offene Spalte zählt dieselbe Stelle unterhalb der Leiste als „ins Freie“
-        Assert.Equal(ToolDropTarget.None, find(layout, HighlightTool.ToolKey, new Point(x, flyoutItem(3, 1).Top)));
+        Assert.Equal(0, find(layout, key, new Point(x, top + buttonSize + 2), 3).FlyoutInsertIndex);
+        // ohne offene Spalte zählt dieselbe Stelle unterhalb der Leiste als „ins Freie“ (Einzel-Knopf: kein Ziel)
+        Assert.Equal(ToolDropTarget.None, find(layout, key, new Point(x, flyoutItem(3, 1).Top)));
+        // ein Werkzeug aus einer Gruppe mit mehreren (Textmarker) wird dort zum eigenen Knopf
+        Assert.Equal(ToolDropKind.Free, find(layout, HighlightTool.ToolKey, new Point(x, flyoutItem(3, 1).Top)).Kind);
 
-        Assert.True(layout.Drop(HighlightTool.ToolKey, between));
-        Assert.Equal(new[] { "arrow", "line", "highlight", "freehand" }, layout.Groups[3].Tools);
+        Assert.True(layout.Drop(key, between));
+        Assert.Equal(new[] { "arrow", "line", "object", "freehand" }, layout.Groups[2].Tools);
         // die Zielgruppe zeigt weiter ihr Werkzeug
-        Assert.Equal("line", layout.Groups[3].Shown);
+        Assert.Equal("line", layout.Groups[2].Shown);
     }
 
     [Fact]
@@ -213,7 +220,7 @@ public class Version0170ToolDragTests {
             Assert.True(vm.DropTool(EllipseTool.ToolKey, target));
             Assert.Equal(EllipseTool.ToolKey, vm.ActiveTool.Key);
             ToolGroupItem marker = vm.FindToolGroup(EllipseTool.ToolKey)!;
-            Assert.Equal(new[] { "highlight", "ellipse" }, marker.Tools.Select(t => t.Tool.Key));
+            Assert.Equal(new[] { "highlight", "markerPen", "ellipse" }, marker.Tools.Select(t => t.Tool.Key));
             Assert.Equal(EllipseTool.ToolKey, marker.Shown.Tool.Key);
             Assert.True(marker.IsActive);
             Assert.Single(vm.ToolGroups, g => g.IsActive);
@@ -240,8 +247,11 @@ public class Version0170ToolDragTests {
             Assert.Equal($"{lines.Shown.ToolTip}\n{Strings.ToolGroupDragHint}", lines.ToolTip);
             Assert.Equal(vm.FindTool(ArrowTool.ToolKey)!.ToolTip, vm.Tools.First(t => t.Tool.Key == ArrowTool.ToolKey).ToolTip);
             Assert.DoesNotContain(Strings.ToolGroupDragHint, vm.Tools.First(t => t.Tool.Key == LineTool.ToolKey).ToolTip);
+            ToolGroupItem single = vm.FindToolGroup(TextSelectTool.ToolKey)!;
+            Assert.Equal(single.Shown.ToolTip, single.ToolTip);
+            // Textmarker und Marker-Stift bilden ab 0.17 eine Gruppe mit Spalte
             ToolGroupItem marker = vm.FindToolGroup(HighlightTool.ToolKey)!;
-            Assert.Equal(marker.Shown.ToolTip, marker.ToolTip);
+            Assert.Equal($"{marker.Shown.ToolTip}\n{Strings.ToolGroupDragHint}", marker.ToolTip);
             // wird eine Gruppe zum Einzel-Knopf, fällt der Hinweis weg
             vm.DropTool(EllipseTool.ToolKey, new ToolDropTarget(ToolDropKind.Free, ToolbarIndex: 3));
             ToolGroupItem rectangle = vm.FindToolGroup(RectangleTool.ToolKey)!;

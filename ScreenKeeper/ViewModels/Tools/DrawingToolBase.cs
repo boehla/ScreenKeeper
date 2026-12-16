@@ -4,7 +4,7 @@ using ScreenKeeper.ViewModels.Undo;
 namespace ScreenKeeper.ViewModels.Tools;
 
 /// <summary>
-/// Gemeinsamer Ablauf der Werkzeuge, die ein Objekt aufziehen (Rechteck, Ellipse, Linie, Pfeil, Freihand, Textmarker,
+/// Gemeinsamer Ablauf der Werkzeuge, die ein Objekt aufziehen (Rechteck, Ellipse, Linie, Pfeil, Freihand, Textmarker, Marker-Stift,
 /// Verpixeln, Weichzeichnen): Sobald sich die Maus nach dem Drücken bewegt, wird das Objekt angelegt und als
 /// Live-Vorschau direkt in die Liste des Dokuments gestellt; beim Loslassen kommt genau ein
 /// <see cref="AddAnnotationCommand"/> auf den Stapel – oder das Objekt wird wieder entfernt, wenn es die Mindestgröße
@@ -23,6 +23,9 @@ public abstract class DrawingToolBase : IAnnotationTool {
     private State state;
     private PixelPoint start;
     private Annotation? current;
+    // letzte Mausposition während des Zeichnens (für RefreshGesture)
+    private PixelPoint lastPixel;
+    private PointerInput lastInput;
 
     protected DrawingToolBase(EditorViewModel editor) {
         Editor = editor;
@@ -66,6 +69,8 @@ public abstract class DrawingToolBase : IAnnotationTool {
             Editor.Document.Annotations.Add(current);
             state = State.Drawing;
         }
+        lastPixel = pixel;
+        lastInput = input;
         UpdateAnnotation(current!, start, pixel, input);
         Editor.NotifyAnnotationsChanged();
     }
@@ -104,6 +109,19 @@ public abstract class DrawingToolBase : IAnnotationTool {
 
     public virtual EditorCursor GetCursor(PointerInput input) {
         return EditorCursor.Cross;
+    }
+
+    /// <summary>Startpunkt (auf das Bild begrenzt), solange die Taste gedrückt ist; sonst null.</summary>
+    protected PixelPoint? GestureStart => state == State.None ? null : start;
+
+    /// <summary>
+    /// Das gerade gezeichnete Objekt mit der letzten Mausposition neu anpassen, z. B. nachdem sich eine Werkzeug-Option
+    /// während des Ziehens geändert hat (Marker-Stift: Höhe per +/−). Ohne laufende Zeichnung passiert nichts.
+    /// </summary>
+    protected void RefreshGesture() {
+        if(state != State.Drawing) return;
+        UpdateAnnotation(current!, start, lastPixel, lastInput);
+        Editor.NotifyAnnotationsChanged();
     }
 
     /// <summary>Neues Objekt am Startpunkt (mit den aktuellen Werkzeug-Optionen).</summary>

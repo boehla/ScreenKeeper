@@ -22,6 +22,8 @@
                 <views:DrawingHost x:Name="annotationHost" />
                 <!-- halbtransparente Vorschau des nächsten Nummern-Stempels am Zeiger (zoomt mit, nie im Export) -->
                 <views:DrawingHost x:Name="stampPreviewHost" IsHitTestVisible="False" Opacity="0.5" Visibility="Collapsed" />
+                <!-- Vorschau des Marker-Stifts am Zeiger: schmaler Balken in Stifthöhe wie ein Textcursor (zoomt mit, nie im Export) -->
+                <views:DrawingHost x:Name="markerPenPreviewHost" IsHitTestVisible="False" Visibility="Collapsed" />
             </Grid>
         </Canvas>
         <!-- Overlay in Ansichts-DIPs (nicht gezoomt): konstante Gerätepixel-Größe; ohne Hintergrund → Klicks gehen durch -->
@@ -38,10 +40,13 @@
                      UndoLimit="100" Cursor="IBeam" />
             <!-- über dem Textfeld, damit die Anfasser des bearbeiteten Felds ganz sichtbar sind (fängt keine Klicks ab) -->
             <views:AnnotationOverlay x:Name="annotationOverlay" />
-            <!-- Tastenhinweis unter dem ausgewählten Stempel bzw. der Stempel-Vorschau (wie die Tastenhilfe der Lupe; fängt keine Klicks ab) -->
-            <Border x:Name="stampHint" Visibility="Collapsed" IsHitTestVisible="False" Background="#F0202020" BorderBrush="#FFE0E0E0"
+            <!--
+                Tastenhinweis unter dem ausgewählten Stempel bzw. der Stempel-Vorschau oder unter der Vorschau des Marker-Stifts
+                (wie die Tastenhilfe der Lupe; fängt keine Klicks ab)
+            -->
+            <Border x:Name="keyHint" Visibility="Collapsed" IsHitTestVisible="False" Background="#F0202020" BorderBrush="#FFE0E0E0"
                     BorderThickness="1" Padding="6,2,6,3" UseLayoutRounding="True" SnapsToDevicePixels="True">
-                <TextBlock x:Name="stampHintText" Foreground="#FFE0E0E0" FontFamily="Consolas" FontSize="11" />
+                <TextBlock x:Name="keyHintText" Foreground="#FFE0E0E0" FontFamily="Consolas" FontSize="11" />
             </Border>
             <views:Magnifier x:Name="magnifier" Visibility="Collapsed" />
             <views:EditorToolbar x:Name="toolbar" Visibility="Hidden" />

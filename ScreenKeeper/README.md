@@ -175,7 +175,7 @@ ausgegraut statt ausgeblendet. So ist die Leiste immer gleich breit und kein Kno
 die Maus über der Leiste ist, bleibt sie stehen.
 
 Ab 0.17 sind die Werkzeuge in **Gruppen** zusammengefasst (Standard: Bereich · Auswahl · Rechteck/Ellipse ·
-Pfeil/Linie/Freihand · Textmarker · Fixe Schriftgröße/Fixe Textbox · Verpixeln/Weichzeichnen · Stempel/Virtuelle Maus
+Pfeil/Linie/Freihand · Textmarker/Marker-Stift · Fixe Schriftgröße/Fixe Textbox · Verpixeln/Weichzeichnen · Stempel/Virtuelle Maus
 · Text auswählen). Ein Knopf mit Dreieck klappt beim Überfahren eine Spalte mit den übrigen Werkzeugen der Gruppe aus;
 der Knopf zeigt immer das zuletzt gewählte Werkzeug (wird gemerkt), Tastenkürzel wirken direkt auf jedes Werkzeug.
 **Umsortieren:** einen Werkzeug-Knopf (auch in der Spalte) ca. 0,4 s gedrückt halten, bis das Symbol am Zeiger hängt,
@@ -197,6 +197,7 @@ Alle Zeichnungen bleiben einzelne Objekte und lassen sich jederzeit auswählen, 
 | Text – Fixe Schriftgröße | T | klicken = freier Text, der mit dem Inhalt wächst (aufziehen legt nur die Umbruchbreite fest), dann tippen; feste Schriftgröße (Liste oder eigene Eingabe), Ausrichtung horizontal, Farbe, Hintergrund |
 | Text – Fixe Textbox | T (schaltet zwischen beiden um) | Feld aufziehen (Shift: Quadrat; Klick = Feld 240 × 80), dann tippen; Schriftgröße Auto (Standard) oder fest, Ausrichtung 3×3, Farbe, Hintergrund; ein Knopf in den Optionen wandelt einen Text in den anderen Modus um |
 | Textmarker | H | Rechteck aufziehen (Standard Gelb); färbt wie ein echter Marker: Text darunter bleibt dunkel |
+| Marker-Stift | H (schaltet zwischen Textmarker und Marker-Stift um) | wie mit einem echten Markerstift: frei ziehen, die senkrechte Spitze markiert alles, was sie überstreicht (mehrfach Überstrichenes wird nicht dunkler); **Shift** = gerader Strich auf der Zeile des Startpunkts; Höhe der Spitze (6–200 px, Standard 24) mit „−“/„+“ bzw. Tasten **-**/**+**, auch während des Ziehens; am Zeiger zeigt ein schmaler Balken wie ein Textcursor Höhe und Lage der Spitze. Ergebnis ist ein Textmarker (verschieben, Größe, Farbe wie gewohnt) |
 | Verpixeln | P | Rechteck aufziehen; Blockgröße |
 | Weichzeichnen | B | Rechteck aufziehen; Stärke |
 | Nummern-Stempel | N | klicken: 1, 2, 3 … (nächste Nummer = höchste + 1); der nächste Stempel läuft halbtransparent am Zeiger mit; Farbe, Größe; Nummer mit „−“/„+“ bzw. Tasten **-**/**+** ändern (1–999): die des ausgewählten Stempels, ohne Auswahl die des nächsten (Vorschau); danach wird von dort weitergezählt |

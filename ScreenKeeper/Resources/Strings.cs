@@ -80,6 +80,7 @@ public static class Strings {
     public static string ToolText => Get(nameof(ToolText));
     public static string ToolTextBox => Get(nameof(ToolTextBox));
     public static string ToolHighlight => Get(nameof(ToolHighlight));
+    public static string ToolMarkerPen => Get(nameof(ToolMarkerPen));
     public static string ToolPixelate => Get(nameof(ToolPixelate));
     public static string ToolBlur => Get(nameof(ToolBlur));
     public static string ToolNumber => Get(nameof(ToolNumber));
@@ -114,6 +115,9 @@ public static class Strings {
     public static string OptionStampNumberDecrease => Get(nameof(OptionStampNumberDecrease));
     public static string OptionStampNumberIncrease => Get(nameof(OptionStampNumberIncrease));
     public static string OptionStampNumberNext => Get(nameof(OptionStampNumberNext));
+    public static string OptionMarkerPenHeight => Get(nameof(OptionMarkerPenHeight));
+    public static string OptionMarkerPenHeightDecrease => Get(nameof(OptionMarkerPenHeightDecrease));
+    public static string OptionMarkerPenHeightIncrease => Get(nameof(OptionMarkerPenHeightIncrease));
     public static string OptionCursorKind => Get(nameof(OptionCursorKind));
     public static string OptionCursorVisible => Get(nameof(OptionCursorVisible));
     public static string OptionValuePixels => Get(nameof(OptionValuePixels));
@@ -356,6 +360,7 @@ public static class Strings {
     public static string SettingsMagnifierKeyHintsTooltip => Get(nameof(SettingsMagnifierKeyHintsTooltip));
     public static string StampPreviewKeyHint => Get(nameof(StampPreviewKeyHint));
     public static string StampPreviewKeyHintNumber => Get(nameof(StampPreviewKeyHintNumber));
+    public static string MarkerPenPreviewKeyHint => Get(nameof(MarkerPenPreviewKeyHint));
     public static string ToolGroupDragHint => Get(nameof(ToolGroupDragHint));
     public static string SettingsToolbar => Get(nameof(SettingsToolbar));
     public static string SettingsToolbarReset => Get(nameof(SettingsToolbarReset));

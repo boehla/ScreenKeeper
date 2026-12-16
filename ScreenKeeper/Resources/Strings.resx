@@ -219,6 +219,9 @@ Details stehen in {1}.</value>
   <data name="ToolBlur" xml:space="preserve">
     <value>Weichzeichnen (B)</value>
   </data>
+  <data name="ToolMarkerPen" xml:space="preserve">
+    <value>Marker-Stift (H) – frei ziehen wie mit einem echten Markerstift (Shift: gerader Strich auf der Startzeile); +/-: Höhe der Spitze</value>
+  </data>
   <data name="ToolNumber" xml:space="preserve">
     <value>Nummern-Stempel (N)</value>
   </data>
@@ -311,6 +314,15 @@ Details stehen in {1}.</value>
   </data>
   <data name="OptionStampNumberIncrease" xml:space="preserve">
     <value>Nummer erhöhen (+)</value>
+  </data>
+  <data name="OptionMarkerPenHeight" xml:space="preserve">
+    <value>Höhe des Marker-Stifts (−/+ oder Tasten +/-)</value>
+  </data>
+  <data name="OptionMarkerPenHeightDecrease" xml:space="preserve">
+    <value>Höhe verringern (−)</value>
+  </data>
+  <data name="OptionMarkerPenHeightIncrease" xml:space="preserve">
+    <value>Höhe erhöhen (+)</value>
   </data>
   <data name="OptionStampNumberNext" xml:space="preserve">
     <value>Nummer des nächsten Stempels (−/+ ändern sie; bei ausgewähltem Stempel dessen Nummer)</value>
@@ -1038,13 +1050,16 @@ Mit dieser Einstellung setzt ScreenKeeper seinen Tastatur-Hook beim Aktivieren d
     <value>Alt+Rad: Zoom {0}×   +/-: Größe {1} px</value>
   </data>
   <data name="SettingsMagnifierKeyHints" xml:space="preserve">
-    <value>Tastenhilfe unter der Lupe und am Nummern-Stempel anzeigen</value>
+    <value>Tastenhilfe unter der Lupe, am Nummern-Stempel und am Marker-Stift anzeigen</value>
   </data>
   <data name="StampPreviewKeyHint" xml:space="preserve">
     <value>+/-: Nummer</value>
   </data>
   <data name="StampPreviewKeyHintNumber" xml:space="preserve">
     <value>+/-: Nummer {0}</value>
+  </data>
+  <data name="MarkerPenPreviewKeyHint" xml:space="preserve">
+    <value>+/-: Höhe {0}</value>
   </data>
   <data name="ToolGroupDragHint" xml:space="preserve">
     <value>Gedrückt halten und ziehen: Werkzeug umsortieren</value>

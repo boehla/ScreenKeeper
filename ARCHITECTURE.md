@@ -140,6 +140,23 @@ Alle Services als Klassen mit Interface (`ICaptureService` usw.), ohne DI-Framew
   `ToolDropTarget` raus), angewendet über `ToolbarLayout.Drop`/`EditorViewModel.DropTool`. Das Fenster speichert danach
   sofort (`SaveToolLayout`: nur `toolGroups` ins gemeinsame `AppSettings`-Objekt, dann `Save`) und übernimmt bei
   `ISettingsService.Changed` ein fremd geändertes Layout (`ApplyStoredToolLayout`, z. B. „Werkzeugleiste zurücksetzen“).
+  Fehlt einem gespeicherten Layout ein Werkzeug, setzt `ToolbarLayout.Normalize` es zu seinen Geschwistern aus der
+  Standard-Gruppe (sonst als Einzel-Knopf hinten); Keys werden ohne Rücksicht auf die Schreibweise erkannt.
+- Marker-Stift (ab 0.17, `ViewModels\Tools\MarkerPenTool.cs`): ein `DrawingToolBase`, das eine `HighlightAnnotation`
+  erzeugt (kein eigener Typ): frei als Strich (`Points` + `PenHeight`, `Rect` immer als umschließendes Rechteck über
+  `UpdateRect`/`GetShapeBounds` gepflegt), mit Shift als Rechteck (`MarkerPenTool.GetBar`). Die Form eines Strichs
+  liefert `Services\HighlightStroke` (je Segment die konvexe Hülle zweier Spitzen, gleicher Umlaufsinn, Füllregel
+  Nonzero = Vereinigung) für Treffertest und Rendern; `RenderService.drawHighlight` zeichnet die einmal multiplizierte
+  Fläche durch diese Form als Clip, ohne Objekte darunter aus 256-px-Kacheln (`GetHighlightTiles`, Effekt-Cache mit
+  leerer Objekt-Kennung, da die Kachel nur von Lage und Farbe abhängt). `AnnotationEditing` verschiebt Punkte mit und
+  skaliert sie samt Stifthöhe wie bei Freihand. Die neuen JSON-Felder lesen nachsichtige Konverter
+  (`LenientPointListConverter`, `LenientDoubleConverter`). Die Stifthöhe ist eine
+  Werkzeug-Option (`ToolOptions.MarkerPenHeight` ↔ `AppSettings.DefaultMarkerPenHeight`), geändert nur über
+  `EditorViewModel.ChangeMarkerPenHeight` – nie am ausgewählten Objekt, kein Rückgängig-Schritt; ein laufender Strich
+  passt sich über `DrawingToolBase.RefreshGesture` (letzte Mausposition) an. Taste H wie T über
+  `SelectToolForShortcut`. Die Vorschau am Zeiger (`GetMarkerPenPreview`) zeichnet das Fenster neben der
+  Stempel-Vorschau in einem eigenen `DrawingHost` (ohne Deckkraft, Lage per `TranslateTransform`); beide laufen über
+  `updateToolPreview` und teilen sich den Tastenhinweis `keyHint` (Lage über `StampHintPlacement`).
 
 ## Kommandozeile (für automatisierte Tests, nicht in der README bewerben)
 

@@ -37,7 +37,7 @@ public partial class EditorWindow {
         viewport.MouseWheel += onViewportMouseWheel;
         viewport.MouseLeave += (s, e) => {
             updateMagnifier();
-            updateStampPreview();
+            updateToolPreview();
         };
         viewport.LostMouseCapture += onViewportLostMouseCapture;
         PreviewKeyDown += onPreviewKeyDown;
@@ -198,7 +198,7 @@ public partial class EditorWindow {
         viewport.CaptureMouse();
         viewport.Cursor = Cursors.ScrollAll;
         updateMagnifier();
-        updateStampPreview();
+        updateToolPreview();
     }
 
     private void endPan() {
@@ -297,9 +297,16 @@ public partial class EditorWindow {
             case Key.Add:
             case Key.OemMinus:
             case Key.Subtract:
-                // +/-: Nummer des ausgewählten bzw. (Stempel-Werkzeug ohne Auswahl) des nächsten Stempels, sonst Lupengröße (nur solange die Lupe zu sehen ist)
+                // +/-: beim Marker-Stift immer dessen Höhe (auch während des Ziehens und mit ausgewähltem Balken), sonst Nummer
+                // des ausgewählten bzw. (Stempel-Werkzeug ohne Auswahl) des nächsten Stempels, sonst Lupengröße (nur solange
+                // die Lupe zu sehen ist)
                 if(control) return;
                 int delta = key == Key.OemPlus || key == Key.Add ? 1 : -1;
+                if(viewModel.CanChangeMarkerPenHeight) {
+                    e.Handled = true;
+                    viewModel.ChangeMarkerPenHeight(delta);
+                    return;
+                }
                 if(viewModel.CanChangeStampNumber || viewModel.CanChangeNextStampNumber) {
                     e.Handled = true;
                     if(pointerCaptured) return;
@@ -462,9 +469,10 @@ public partial class EditorWindow {
     }
 
     private void updateCursor(PointerInput input) {
-        // die Stempel-Vorschau richtet sich nach derselben Eingabe wie der Zeiger (Fadenkreuz = Klick setzt einen Stempel)
-        stampPreviewInput = input;
-        updateStampPreview();
+        // die Vorschau am Zeiger richtet sich nach derselben Eingabe wie der Zeiger (Fadenkreuz = Klick setzt einen Stempel
+        // bzw. beginnt einen Strich)
+        toolPreviewInput = input;
+        updateToolPreview();
         if(isPanning) {
             viewport.Cursor = Cursors.ScrollAll;
             return;
@@ -473,7 +481,8 @@ public partial class EditorWindow {
             viewport.Cursor = Cursors.Hand;
             return;
         }
-        viewport.Cursor = toWpfCursor(viewModel.GetCursor(input));
+        // beim Marker-Stift ist der Balken selbst der Zeiger; ein Fadenkreuz darüber würde kleine Höhen verdecken
+        viewport.Cursor = markerPenPreviewHost.Visibility == Visibility.Visible ? Cursors.None : toWpfCursor(viewModel.GetCursor(input));
     }
 
     private static Cursor toWpfCursor(EditorCursor cursor) {

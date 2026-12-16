@@ -9,7 +9,8 @@ namespace ScreenKeeper.ViewModels;
 /// (vom Aufrufer aus Gerätepixeln umgerechnet), damit dünne Linien gut zu treffen sind.
 /// Rahmen ohne Füllung zählen nur am Strich (mit Füllung auch innen), Linien/Pfeile/Freihand über den Abstand zur Strecke
 /// und die Fläche ihrer Endsymbole,
-/// Text, Stempel, Zeiger und Flächen (Textmarker, Verpixeln, Weichzeichnen) über ihre Fläche.
+/// Text, Stempel, Zeiger und Flächen (Textmarker, Verpixeln, Weichzeichnen) über ihre Fläche – ein freier
+/// Marker-Stift-Strich über seine tatsächliche Form.
 /// </summary>
 public static class AnnotationHitTesting {
     /// <summary>
@@ -29,7 +30,7 @@ public static class AnnotationHitTesting {
             case LineAnnotation line: return hitCappedLine(line, x, y, tolerance);
             case ArrowAnnotation arrow: return hitCappedLine(arrow, x, y, tolerance);
             case FreehandAnnotation freehand: return hitCappedLine(freehand, x, y, tolerance);
-            case HighlightAnnotation highlight: return hitArea(highlight.Rect, x, y, tolerance);
+            case HighlightAnnotation highlight: return highlight.IsStroke ? HighlightStroke.HitTest(highlight, x, y, tolerance) : hitArea(highlight.Rect, x, y, tolerance);
             case PixelateAnnotation pixelate: return hitArea(pixelate.Rect, x, y, tolerance);
             case BlurAnnotation blur: return hitArea(blur.Rect, x, y, tolerance);
             case TextAnnotation text: return contains(measure.GetTextBounds(text), x, y, tolerance);
