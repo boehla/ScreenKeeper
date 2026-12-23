@@ -1,4 +1,5 @@
-﻿using ScreenKeeper.Models;
+﻿using System.Windows.Input;
+using ScreenKeeper.Models;
 using ScreenKeeper.Resources;
 
 namespace ScreenKeeper.ViewModels.Tools;
@@ -10,6 +11,8 @@ namespace ScreenKeeper.ViewModels.Tools;
 /// Zusätzlich wählt ein Klick auf ein Zeichenobjekt dieses aus (statt einen Bereich aufzuziehen) und verschiebt bzw.
 /// ändert es über <see cref="ObjectManipulator"/>. Reihenfolge: Anfasser/Körper des ausgewählten Objekts, Bereichs-Anfasser
 /// und -Kanten, andere Objekte, Inneres des Bereichs, Leerraum (hebt die Objektauswahl auf).
+/// Ab 0.18: Solange kein Bereich gewählt ist, nimmt ein Klick ohne Ziehen das Fenster unter der Maus
+/// (<see cref="WindowTarget"/>, vom Editor-Fenster hervorgehoben).
 /// </summary>
 public sealed class SelectionTool : IEditorTool {
     public const string ToolKey = "region";
@@ -20,9 +23,12 @@ public sealed class SelectionTool : IEditorTool {
     private const double handleHitExtraDevice = 3;
     private const double edgeHitDevice = 4;
 
+    /// <summary>Über einem Fenster zählt die Bewegung erst ab so vielen Gerätepixeln als Ziehen, darunter als Klick.</summary>
+    private const double dragThresholdDevice = 4;
+
     private enum Gesture {
         None,
-        /// <summary>Taste gedrückt, Maus noch nicht auf einen anderen Pixel bewegt (Klick ohne Ziehen tut nichts).</summary>
+        /// <summary>Taste gedrückt, noch kein Ziehen (Loslassen = Klick: nimmt <see cref="pressedWindow"/>, sonst nichts).</summary>
         Pending,
         Create,
         Resize,
@@ -40,6 +46,9 @@ public sealed class SelectionTool : IEditorTool {
     private bool keyboardActive;
     private PixelPoint keyboardAnchor;
     private PixelPoint focus;
+    // Fenster, das ein Klick nehmen würde, und die Eingabe beim Drücken (nur während Gesture.Pending)
+    private PixelRect? pressedWindow;
+    private PointerInput pressedInput;
 
     public SelectionTool(EditorViewModel editor) {
         this.editor = editor;
@@ -59,6 +68,18 @@ public sealed class SelectionTool : IEditorTool {
 
     /// <summary>Wird gerade der ganze Bereich verschoben?</summary>
     public bool IsMoving => gesture == Gesture.Move;
+
+    /// <summary>
+    /// Bereich des Fensters, das ein Klick an der aktuellen Mausposition nehmen würde (Hervorhebung); null = keins,
+    /// z. B. weil schon ein Bereich gewählt ist oder ein Vorgang läuft.
+    /// </summary>
+    public PixelRect? WindowTarget {
+        get {
+            if(gesture == Gesture.Pending) return pressedWindow;
+            if(gesture != Gesture.None || keyboardActive) return null;
+            return findWindow(PointerInput.AtPixel(editor.CursorPixel, ModifierKeys.None));
+        }
+    }
 
     public PixelPoint? MagnifierFocus {
         get {
@@ -87,6 +108,13 @@ public sealed class SelectionTool : IEditorTool {
         originalSelection = editor.Selection;
         if(objects.TryBeginOnSelected(input)) {
             gesture = Gesture.Object;
+            return;
+        }
+        pressedWindow = findWindow(input);
+        if(pressedWindow.HasValue) {
+            pressedInput = input;
+            gesture = Gesture.Pending;
+            editor.NotifyOverlayChanged();
             return;
         }
         SelectionHandle handle = hitTest(input);
@@ -121,7 +149,15 @@ public sealed class SelectionTool : IEditorTool {
                 if(keyboardActive) preview = SelectionGeometry.FromPoints(keyboardAnchor, pixel);
                 break;
             case Gesture.Pending:
-                if(pixel != downPixel) {
+                if(isDrag(pixel)) {
+                    // auf dem Mauszeiger der Aufnahme begonnen: Ziehen verschiebt ihn, nur der Klick gilt dem Fenster
+                    if(pressedWindow.HasValue && objects.TryBeginOnAny(pressedInput)) {
+                        pressedWindow = null;
+                        gesture = Gesture.Object;
+                        objects.Move(input);
+                        return;
+                    }
+                    pressedWindow = null;
                     gesture = Gesture.Create;
                     preview = SelectionGeometry.FromPoints(downPixel, pixel);
                 }
@@ -146,17 +182,18 @@ public sealed class SelectionTool : IEditorTool {
 
     public void PointerUp(PointerInput input) {
         if(gesture == Gesture.None) return;
+        // kann einen Klick noch zum Ziehen machen (auch zum Ziehen eines Objekts)
+        if(gesture != Gesture.Object) PointerMove(input);
         if(gesture == Gesture.Object) {
             gesture = Gesture.None;
             objects.Up(input);
             return;
         }
-        PointerMove(input);
-        Gesture finished = gesture;
-        PixelRect? result = editor.PreviewSelection;
+        PixelRect? result = gesture == Gesture.Pending ? pressedWindow : editor.PreviewSelection;
         gesture = Gesture.None;
+        pressedWindow = null;
         editor.PreviewSelection = null;
-        if(finished != Gesture.Pending && result.HasValue) {
+        if(result.HasValue) {
             editor.CommitSelection(originalSelection, result);
         }
         editor.NotifyOverlayChanged();
@@ -186,6 +223,7 @@ public sealed class SelectionTool : IEditorTool {
         if(gesture == Gesture.None && !keyboardActive) return;
         if(gesture == Gesture.Object) objects.Cancel();
         gesture = Gesture.None;
+        pressedWindow = null;
         keyboardActive = false;
         editor.PreviewSelection = null;
         editor.NotifyOverlayChanged();
@@ -206,6 +244,25 @@ public sealed class SelectionTool : IEditorTool {
         bool regionEdge = handle != SelectionHandle.None && handle != SelectionHandle.Move;
         if(!regionEdge && editor.HitTestAnnotation(input) != null) return EditorCursor.SizeAll;
         return SelectionGeometry.GetCursor(handle);
+    }
+
+    /// <summary>
+    /// Fenster, das ein Klick hier nehmen würde: nur ohne Bereich und ohne ausgewähltes Objekt (dann hebt der Klick die
+    /// Auswahl auf) und nicht über einem Zeichenobjekt. Der Mauszeiger der Aufnahme zählt nicht als Objekt – direkt nach
+    /// der Aufnahme steht die Maus genau auf ihm.
+    /// </summary>
+    private PixelRect? findWindow(PointerInput input) {
+        if(editor.Selection.HasValue || editor.HasSelectedAnnotation) return null;
+        Annotation? hit = editor.HitTestAnnotation(input);
+        if(hit != null && hit is not CursorAnnotation) return null;
+        return WindowSnapping.FindRegion(editor.Document, input.Pixel, editor.ImageBounds, editor.RemoteContents);
+    }
+
+    /// <summary>Ohne Fenster unter der Maus beginnt das Ziehen wie bisher beim ersten anderen Pixel.</summary>
+    private bool isDrag(PixelPoint pixel) {
+        if(!pressedWindow.HasValue) return pixel != downPixel;
+        int distance = Math.Max(Math.Abs(pixel.X - downPixel.X), Math.Abs(pixel.Y - downPixel.Y));
+        return distance * editor.DevicePixelsPerImagePixel >= dragThresholdDevice;
     }
 
     private SelectionHandle hitTest(PointerInput input) {

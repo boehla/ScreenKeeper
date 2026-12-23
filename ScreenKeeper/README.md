@@ -151,6 +151,11 @@ ein blauer Rahmen innen an jedem Monitor, dass der Editor offen ist (nur im Voll
 - Mit der Maus aufziehen. Danach jederzeit änderbar: an den 8 Anfassern (oder an den Kanten) ziehen, im Bereich
   ziehen zum Verschieben, außerhalb neu aufziehen. Außerhalb des Bereichs ist das Bild abgedunkelt; am Bereich steht
   die Größe in Pixeln.
+- **Ganzes Fenster:** Solange kein Bereich gewählt ist, ist das Fenster unter der Maus blau hervorgehoben; ein **Klick**
+  (ohne Ziehen) nimmt es als Bereich, über dem Desktop den ganzen Monitor. In einem **Remotedesktop-Fenster** erkennt
+  ScreenKeeper die Fenster der Gegenseite im Bild. Das klappt am besten bei ganz sichtbaren Fenstern mit
+  Schließen-Kreuz; ist dort nichts erkannt, gilt der Klick dem ganzen Remotedesktop-Fenster. Passt der Rahmen nicht,
+  einfach wie gewohnt aufziehen.
 - Die **Lupe** erscheint vor der ersten Auswahl, beim Aufziehen und beim Ziehen der Anfasser. Sie zeigt die Pixel
   vergrößert mit Raster und Fadenkreuz, darunter Position, Bereichsgröße und Farbwert des Pixels unter dem Fadenkreuz.
   Gleichzeitig laufen durch den Zielpixel ein dezenter waagerechter und ein senkrechter Strich über alle Monitore,
@@ -189,7 +194,7 @@ Alle Zeichnungen bleiben einzelne Objekte und lassen sich jederzeit auswählen, 
 
 | Werkzeug | Taste | Bedienung |
 |---|---|---|
-| Bereich | (Leertaste/Enter: Tastatur-Auswahl) | Bereich aufziehen; Klick auf ein Objekt wählt es aus; **Rechtsklick** bricht ein laufendes Aufziehen/Ziehen ab, sonst wechselt er zu „Auswahl“ |
+| Bereich | (Leertaste/Enter: Tastatur-Auswahl) | Bereich aufziehen oder Fenster anklicken; Klick auf ein Objekt wählt es aus; **Rechtsklick** bricht ein laufendes Aufziehen/Ziehen ab, sonst wechselt er zu „Auswahl“ |
 | Auswahl / Verschieben | S | Objekt anklicken, ziehen, an den Anfassern Größe ändern |
 | Rechteck, Ellipse | R, E | aufziehen (Shift: Quadrat/Kreis); Rahmenfarbe, Strichstärke, Füllfarbe |
 | Linie, Pfeil | L, A | vom Anfang zum Ende ziehen (Shift: 45°-Raster); Farbe, Strichstärke, Anfang, Ende |

@@ -14,7 +14,7 @@ Backup. Bereich, Zeichnungen und virtuelle Maus liegen getrennt davon in einer J
   Sitzung durch.
 - **Verzögerte Aufnahme** (eigener Hotkey, Tray-Menü): Countdown mit kleinem Overlay, um aufgeklappte Menüs, Tooltips
   und Hover-Zustände aufzunehmen; Esc bricht ab.
-- **Vollbild-Editor** 1:1 über alle Monitore: Bereich aufziehen, 8 Anfasser, Lupe mit Pixelraster, Fadenkreuz,
+- **Vollbild-Editor** 1:1 über alle Monitore: Bereich aufziehen oder Fenster anklicken, 8 Anfasser, Lupe mit Pixelraster, Fadenkreuz,
   Koordinaten und Farbwert (Zoom per Mausrad, Größe per +/- direkt im Editor), Pfeiltasten bewegen um genau 1 Pixel
   (Shift: 10); **„Letzten Bereich“** (Strg+L) setzt den zuletzt gewählten Bereich an derselben Bildschirmstelle.
 - **Zeichenwerkzeuge** als nachträglich änderbare Objekte: Rechteck, Ellipse, Linie, Pfeil, Freihand, Text, Textmarker
@@ -98,7 +98,7 @@ automatisch ein GitHub-Release `v<Version>` mit beiden ZIP-Dateien, dem Installe
   Geplant ist eine Oberfläche im Stil der Editor-Werkzeugleiste (schwebend, reduziert, klare Symbole), mit der sich das
   Zeichnen bereits gut anfühlt.
 - Schriftart beim Text-Werkzeug ist fest Segoe UI.
-- Ausbaustufen laut [SPEC.md](SPEC.md) Abschnitt 8: OCR, Einrasten auf Fenster, gemischte DPI-Skalierung, englische Oberfläche.
+- Ausbaustufen laut [SPEC.md](SPEC.md) Abschnitt 8: gemischte DPI-Skalierung, englische Oberfläche.
 
 ## Lizenz
 

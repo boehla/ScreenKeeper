@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.18.0
+
+- **Einrasten auf Fenster:** Beim Werkzeug „Bereich“ wird das Fenster unter der Maus hervorgehoben (blauer Rahmen, leichte
+  Tönung, Größe), solange noch kein Bereich gewählt ist. Ein **Klick** nimmt genau dieses Fenster als Bereich (ein
+  Rückgängig-Schritt, danach wie gewohnt änderbar), **Ziehen** wählt wie bisher einen freien Bereich. Über dem Desktop nimmt der
+  Klick den ganzen Monitor. Über einem Fenster zählt eine Bewegung erst ab 4 Bildschirmpixeln als Ziehen, damit ein leicht
+  verwackelter Klick ein Klick bleibt. Es zählt immer das oberste Fenster, auf das Bild begrenzt. Der Mauszeiger der Aufnahme
+  stört nicht: Ein Klick auf ihn gilt dem Fenster, Ziehen verschiebt ihn weiter. Funktioniert auch bei älteren Aufnahmen aus
+  der History, weil die Fensterdaten schon immer mitgespeichert werden; ohne Fensterdaten bleibt alles wie bisher.
+- **Einrasten in Remotedesktop-Fenstern (experimentell):** Was in einer Remotesitzung zu sehen ist, ist für Windows nur ein
+  Bild. ScreenKeeper sucht die Fenster darin deshalb im Bild selbst (Schließen-Kreuz rechts oben und die vier geraden
+  Kanten) – ohne Installation auf der Gegenseite, im Hintergrund nach dem Öffnen des Editors und **nur** innerhalb von
+  Remotedesktop-Fenstern (`remoteSessionWindowClasses`). Das ist eine Schätzung: Der Rahmen zeigt vor dem Klick, was
+  gewählt würde; wird dort kein Fenster erkannt, nimmt der Klick das ganze Remotedesktop-Fenster. Neues optionales Feld
+  `clientBounds` in `windows[]` (Innenfläche, nur bei Remotedesktop-Fenstern).
+
 ## 0.17.0
 
 - **Zwei Text-Werkzeuge:** Das bisherige Text-Werkzeug ist geteilt. **„Fixe Schriftgröße“** setzt mit einem Klick

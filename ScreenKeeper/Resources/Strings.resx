@@ -78,7 +78,7 @@
     <value>ScreenKeeper – Bearbeiten</value>
   </data>
   <data name="ToolRegion" xml:space="preserve">
-    <value>Bereich wählen (Rechtsklick: zu „Auswahl“ wechseln)</value>
+    <value>Bereich wählen: aufziehen oder Fenster anklicken (Rechtsklick: zu „Auswahl“ wechseln)</value>
   </data>
   <data name="ToolbarCopySelection" xml:space="preserve">
     <value>Bereich → Zwischenablage (Enter, Strg+C)</value>

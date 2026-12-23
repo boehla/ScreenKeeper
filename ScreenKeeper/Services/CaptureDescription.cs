@@ -70,6 +70,11 @@ public static class CaptureDescription {
         return string.Equals(window.Process, "explorer", StringComparison.OrdinalIgnoreCase) && window.Title == "Program Manager";
     }
 
+    /// <summary>Desktop (nicht Taskleiste)? Er reicht über den ganzen virtuellen Bildschirm.</summary>
+    public static bool IsDesktopWindow(WindowInfo window) {
+        return IsShellWindow(window) && (window.ClassName == null || window.ClassName == "Progman" || window.ClassName == "WorkerW");
+    }
+
     /// <summary>
     /// Fügt die Teile von <paramref name="piece"/> außerhalb von <paramref name="overlap"/> (liegt ganz in
     /// <paramref name="piece"/>) als höchstens vier nicht überlappende Rechtecke an <paramref name="result"/> an.

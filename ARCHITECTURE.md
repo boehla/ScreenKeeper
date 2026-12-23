@@ -157,6 +157,14 @@ Alle Services als Klassen mit Interface (`ICaptureService` usw.), ohne DI-Framew
   `SelectToolForShortcut`. Die Vorschau am Zeiger (`GetMarkerPenPreview`) zeichnet das Fenster neben der
   Stempel-Vorschau in einem eigenen `DrawingHost` (ohne Deckkraft, Lage per `TranslateTransform`); beide laufen über
   `updateToolPreview` und teilen sich den Tastenhinweis `keyHint` (Lage über `StampHintPlacement`).
+- Einrasten auf Fenster (ab 0.18): `WindowSnapping.FindRegion` (UI-frei) sucht im Dokument das oberste Fenster an einem
+  Bildpixel. `SelectionTool` hält beim Drücken `pressedWindow` und bleibt bis zur Zieh-Schwelle in `Gesture.Pending`;
+  Loslassen dort = Klick. Was ein Klick nehmen würde, liefert `EditorViewModel.WindowTarget` – dieselbe Prüfung wie beim
+  Klick; das Fenster zeichnet es über `SelectionOverlay.UpdateWindow`.
+- Fenster in Remotedesktop-Fenstern: `RemoteWindowScanner.Scan` (Ausschnitt, lokale Fenster davor, Umrechnung in
+  Bildpixel) ruft `ImageWindowDetector.Find` (nur Pixel und Zahlen, kein Win32/WPF). `EditorWindow.RemoteWindows.cs` startet
+  das im Hintergrund, das Ergebnis steht in `EditorViewModel.RemoteContents` (Ansichtszustand wie das OCR-Ergebnis, nicht
+  im Dokument) und geht als letzter Parameter in `WindowSnapping.FindRegion`.
 
 ## Kommandozeile (für automatisierte Tests, nicht in der README bewerben)
 

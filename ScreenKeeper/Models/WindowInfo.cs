@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace ScreenKeeper.Models;
 
 /// <summary>
-/// Sichtbares Top-Level-Fenster zum Zeitpunkt der Aufnahme (für späteres Einrasten).
+/// Sichtbares Top-Level-Fenster zum Zeitpunkt der Aufnahme (für das Einrasten des Bereichs auf Fenster).
 /// </summary>
 public sealed class WindowInfo {
     public string Title { get; set; } = "";
@@ -14,6 +14,12 @@ public sealed class WindowInfo {
 
     /// <summary>Sichtbarer Fensterrahmen (DWM) in Bildpixeln.</summary>
     public PixelRect Bounds { get; set; }
+
+    /// <summary>
+    /// Innenfläche ohne Titelleiste und Rahmen in Bildpixeln – nur bei Remotedesktop-Fenstern, dort liegt das Bild der
+    /// Gegenseite; null = nicht erfasst (dann nicht geschrieben).
+    /// </summary>
+    public PixelRect? ClientBounds { get; set; }
 
     /// <summary>Z-Reihenfolge: 0 = oberstes Fenster.</summary>
     public int Z { get; set; }

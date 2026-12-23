@@ -57,7 +57,7 @@ Ein Screenshot-Tool für Windows als Ersatz für Greenshot. Kernidee:
 2. Zusätzlich erfassen:
    - Monitor-Grenzen (Name, Bereich, primär ja/nein, Skalierung)
    - **Mauszeiger**: Bild (inkl. Transparenz), Position, Hotspot, sichtbar ja/nein (`GetCursorInfo`, `GetIconInfo`)
-   - **sichtbare Top-Level-Fenster** mit Bereich, Titel, Prozessname und Z-Reihenfolge (`EnumWindows`, DWM-Rahmen über `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)`) – für das spätere Einrasten auf Fenster
+   - **sichtbare Top-Level-Fenster** mit Bereich, Titel, Prozessname und Z-Reihenfolge (`EnumWindows`, DWM-Rahmen über `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)`) – für das Einrasten auf Fenster
 3. **Sofort** speichern (vor dem Öffnen des Editors), damit das Backup auch bei einem Absturz vorhanden ist:
 
 ```
@@ -112,7 +112,11 @@ Ein Screenshot-Tool für Windows als Ersatz für Greenshot. Kernidee:
 - **Tastatur:**
   - Pfeiltasten bewegen den Cursor (bzw. die aktive Kante) um **1 Pixel**, Shift+Pfeiltaste um 10 Pixel
   - Leertaste / Enter setzt den Startpunkt bzw. Endpunkt, wenn der Bereich per Tastatur gewählt wird
-- Ausbaustufe (Abschnitt 8): Klick ohne Ziehen rastet auf das Fenster unter dem Cursor ein (aus den gespeicherten Fensterdaten).
+- **Einrasten auf Fenster** (ab 0.18): Solange kein Bereich gewählt ist, hebt das Werkzeug „Bereich“ das Fenster unter der Maus hervor (Rahmen innen 3 Gerätepixel #1E88E5, leichte Tönung, „B × H“; nur Anzeige, nie im Export). Klick ohne Ziehen nimmt es als Bereich (ein Rückgängig-Schritt), Ziehen wählt wie bisher frei.
+  - Quelle sind die gespeicherten Fensterdaten (`windows`), also auch bei älteren Aufnahmen; ohne Fensterdaten tut der Klick wie bisher nichts. Es zählt das oberste Fenster am Punkt, auf das Bild begrenzt (verdeckende Fenster sind mit im Bereich); Fenster, die sichtbar schmaler oder niedriger als 16 px sind, zählen nicht. Über dem Desktop oder neben allen Fenstern: der Monitor.
+  - Über einem Fenster beginnt das Ziehen erst ab 4 Gerätepixeln (sonst wie bisher beim ersten anderen Pixel); der Bereich beginnt trotzdem genau am gedrückten Pixel.
+  - Keine Hervorhebung und kein Einrasten: mit vorhandenem Bereich, mit ausgewähltem Objekt (Klick hebt die Auswahl auf), über einem Zeichenobjekt (Klick wählt es aus), während eines Vorgangs, über der Werkzeugleiste, beim Verschieben der Ansicht. Ausnahme virtuelle Maus: Direkt nach der Aufnahme steht die Maus genau auf ihr – ohne Bereich gilt ein Klick auf sie dem Fenster, Ziehen verschiebt sie.
+  - Remotedesktop: Innerhalb von Fenstern mit einer Klasse aus `remoteSessionWindowClasses` (und nur dort) werden die Fenster der Gegenseite im Bild erkannt – einmal nach dem Öffnen des Editors im Hintergrund, nicht gespeichert. Gesucht wird in `clientBounds` (Innenfläche, ab 0.18 bei diesen Fenstern erfasst; sonst `bounds`) nach Schließen-Kreuzen (8–20 px) und dazu passenden durchgehenden Kanten, von vorne nach hinten; lokale Fenster davor gelten als verdeckt. Trifft die Maus kein erkanntes Fenster oder läuft die Erkennung noch, gilt das ganze Remotedesktop-Fenster. Grenzen: verdecktes Kreuz, rahmenlose Fenster, stark komprimiertes Bild.
 
 **Zeichenwerkzeuge** (alle als einzelne, nachträglich auswählbare Objekte)
 
@@ -298,7 +302,7 @@ ScreenKeeper\
 | Ausbau | Beschreibung | Aufwand |
 |---|---|---|
 | ~~OCR~~ | umgesetzt in 0.15 (Abschnitt 3.4, Werkzeug „Text auswählen“, Abschnitt 4) | – |
-| Fenster einrasten | Klick ohne Ziehen wählt das Fenster unter dem Cursor (Daten aus `windows`) | 1 Tag |
+| ~~Fenster einrasten~~ | umgesetzt in 0.18 (Abschnitt 3.3, „Bereich wählen“) | – |
 | Gemischte Skalierung | Ein Editor-Fenster **pro Monitor** mit gemeinsamem Modell statt eines Fensters über alles | 2–3 Tage |
 | Englische Oberfläche | Zweite Ressourcendatei | ½ Tag |
 

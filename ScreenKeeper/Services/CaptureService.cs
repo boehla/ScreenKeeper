@@ -187,6 +187,7 @@ public sealed class CaptureService : ICaptureService {
         List<WindowInfo> windows = new List<WindowInfo>();
         uint ownProcessId = (uint)Environment.ProcessId;
         int rectSize = Marshal.SizeOf<RECT>();
+        IReadOnlyList<string> remoteClasses = RemoteSession.ParseWindowClasses(AppServices.IsInitialized ? AppServices.Settings.Settings.RemoteSessionWindowClasses : RemoteSession.DefaultWindowClasses);
         User32.EnumWindowsProc callback = (IntPtr hwnd, IntPtr data) => {
             try {
                 if(!User32.IsWindowVisible(hwnd) || User32.IsIconic(hwnd)) return true;
@@ -204,11 +205,13 @@ public sealed class CaptureService : ICaptureService {
                 PixelRect screenArea = new PixelRect(0, 0, virtualScreen.Width, virtualScreen.Height);
                 if(bounds.Intersect(screenArea).IsEmpty) return true;
 
+                string className = getClassName(hwnd);
                 windows.Add(new WindowInfo {
                     Title = getWindowTitle(hwnd),
                     Process = getProcessName(processId, processNames),
-                    ClassName = getClassName(hwnd),
+                    ClassName = className,
                     Bounds = bounds,
+                    ClientBounds = RemoteSession.IsRemoteWindowClass(className, remoteClasses) ? getClientBounds(hwnd, virtualScreen) : null,
                     Z = windows.Count,
                     Foreground = hwnd == foregroundWindow
                 });
@@ -220,6 +223,13 @@ public sealed class CaptureService : ICaptureService {
         User32.EnumWindows(callback, IntPtr.Zero);
         GC.KeepAlive(callback);
         return windows;
+    }
+
+    private static PixelRect? getClientBounds(IntPtr hwnd, PixelRect virtualScreen) {
+        POINT origin = new POINT();
+        if(!User32.GetClientRect(hwnd, out RECT client) || !User32.ClientToScreen(hwnd, ref origin)) return null;
+        PixelRect bounds = ScreenCoordinates.ScreenToImage(origin.X, origin.Y, origin.X + client.Right, origin.Y + client.Bottom, virtualScreen);
+        return bounds.IsEmpty ? null : bounds;
     }
 
     private static string getWindowTitle(IntPtr hwnd) {

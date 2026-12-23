@@ -85,7 +85,7 @@ haben den genannten Standardwert. Unbekannte Felder (z. B. aus neueren Versionen
 | `primary` | bool | Hauptmonitor |
 | `scale` | Zahl | Skalierung der Anzeige (1.0 = 100 %, 1.5 = 150 %) |
 
-`windows[]` (für späteres Einrasten auf Fenster):
+`windows[]` (sichtbare Fenster bei der Aufnahme; im Editor rastet der Bereich per Klick darauf ein):
 
 | Feld | Typ | Bedeutung |
 |---|---|---|
@@ -93,6 +93,7 @@ haben den genannten Standardwert. Unbekannte Felder (z. B. aus neueren Versionen
 | `process` | String | Prozessname ohne `.exe` |
 | `className` | String | Fensterklasse, z. B. `Progman` (Desktop) oder `Shell_TrayWnd` (Taskleiste); fehlt bei älteren Aufnahmen |
 | `bounds` | Rechteck | sichtbarer Fensterrahmen in Bildpixeln |
+| `clientBounds` | Rechteck | nur bei Remotedesktop-Fenstern: Innenfläche mit dem Bild der Gegenseite, in Bildpixeln |
 | `z` | Zahl | Z-Reihenfolge, 0 = oberstes Fenster |
 | `foreground` | bool | dieses Fenster hatte den Fokus; nur geschrieben, wenn `true` |
 

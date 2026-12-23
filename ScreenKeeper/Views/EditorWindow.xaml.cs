@@ -28,7 +28,7 @@ public enum EditorMode {
 /// <summary>
 /// Editor-Fenster für beide Modi (gleiche Oberfläche). Dieser Teil: Aufbau, Zoom/Pan, Overlay-Positionen,
 /// Fensterdienste für das ViewModel und Speichern beim Schließen. Eingaben siehe <c>EditorWindow.Input.cs</c>,
-/// Inline-Textbearbeitung <c>EditorWindow.TextEditing.cs</c>, Testhilfen <c>EditorWindow.Testing.cs</c>.
+/// Inline-Textbearbeitung <c>EditorWindow.TextEditing.cs</c>, Remotedesktop <c>EditorWindow.RemoteWindows.cs</c>, Testhilfen <c>EditorWindow.Testing.cs</c>.
 /// </summary>
 public partial class EditorWindow : Window, IEditorHost {
     private const double minZoomFactor = 0.1;
@@ -260,6 +260,7 @@ public partial class EditorWindow : Window, IEditorHost {
         TimeSpan elapsed = Stopwatch.GetElapsedTime(startTimestamp);
         Log.Info($"Editor sichtbar nach {elapsed.TotalMilliseconds:0} ms ({mode}, {original.PixelWidth}×{original.PixelHeight}, DPI-Faktor {deviceScale:0.##})");
         BringToFront();
+        startRemoteWindowScan();
         // erst nach dem ersten Zeichnen und verzögert, damit die Erkennung den Editor nie ausbremst
         scheduleOcr();
     }
@@ -442,6 +443,7 @@ public partial class EditorWindow : Window, IEditorHost {
         Rect imageArea = transform.ToView(viewModel.ImageBounds);
         Rect? selectionView = displayed.HasValue ? transform.ToView(displayed.Value) : null;
         selectionOverlay.Update(imageArea, selectionView, displayed, deviceScale, displayed.HasValue);
+        updateWindowTarget();
         updateMonitorFrames(displayed);
         updateToolPreview();
         annotationOverlay.Update(transform, deviceScale, viewModel.GetSelectionVisual(), viewModel.GetHiddenCursorBounds(), viewModel.ToolPreviewRect, viewModel.GetTextHighlights());
@@ -574,6 +576,16 @@ public partial class EditorWindow : Window, IEditorHost {
         int monitor = SelectionGeometry.FindMonitorIndex(document.Monitors, viewModel.CursorPixel);
         Point position = MagnifierPlacement.Place(getMouseInViewport(), magnifier.DesiredSize, getMonitorView(monitor), magnifierGap);
         setOverlayPosition(magnifier, position);
+    }
+
+    /// <summary>
+    /// Werkzeug „Bereich“ ohne Bereich: das Fenster unter der Maus hervorheben, das ein Klick nehmen würde – nur solange die
+    /// Maus über der Fläche ist (nicht über der Leiste) und die Ansicht nicht verschoben wird.
+    /// </summary>
+    private void updateWindowTarget() {
+        bool pointerHere = (viewport.IsMouseOver || viewport.IsMouseCaptured) && !isPanning && !(spaceHeld && mode == EditorMode.Windowed);
+        PixelRect? target = pointerHere ? viewModel.WindowTarget : null;
+        selectionOverlay.UpdateWindow(target.HasValue ? transform.ToView(target.Value) : null, target);
     }
 
     /// <summary>

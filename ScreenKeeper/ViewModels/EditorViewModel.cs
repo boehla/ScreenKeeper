@@ -23,6 +23,7 @@ public sealed partial class EditorViewModel : ViewModelBase {
     private PixelPoint cursorPixel;
     private PixelRect? lastSelection;
     private bool isSameLayout;
+    private IReadOnlyList<RemoteWindowContent> remoteContents = Array.Empty<RemoteWindowContent>();
 
     public EditorViewModel(CaptureDocument document, BitmapSource original, IEditorHost host)
         : this(document, original, host, null) {
@@ -119,6 +120,21 @@ public sealed partial class EditorViewModel : ViewModelBase {
     public bool IsGestureActive => activeTool.IsGestureActive || selectedObject.IsActive;
 
     public PixelPoint? MagnifierFocus => activeTool.MagnifierFocus;
+
+    /// <summary>
+    /// Im Bild erkannte Fenster je Remotedesktop-Fenster (setzt das Fenster, sobald die Erkennung fertig ist); nur Ansicht,
+    /// nicht im Dokument.
+    /// </summary>
+    public IReadOnlyList<RemoteWindowContent> RemoteContents {
+        get => remoteContents;
+        set {
+            remoteContents = value;
+            NotifyOverlayChanged();
+        }
+    }
+
+    /// <summary>Fenster, das ein Klick an der Mausposition als Bereich nehmen würde (nur Werkzeug „Bereich“); null = keins.</summary>
+    public PixelRect? WindowTarget => ReferenceEquals(activeTool, SelectionTool) ? SelectionTool.WindowTarget : null;
 
     public ICommand CopySelectionCommand { get; }
 

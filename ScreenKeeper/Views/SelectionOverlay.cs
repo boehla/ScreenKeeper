@@ -10,11 +10,14 @@ namespace ScreenKeeper.Views;
 /// <summary>
 /// Zeichnet in Ansichts-DIPs (nicht gezoomt): Abdunkelung außerhalb des Bereichs, 1 Gerätepixel breiten Rahmen
 /// (weiß/schwarz gestrichelt, außen um den Bereich), 8 Anfasser in konstanter Gerätepixel-Größe und „B × H“.
-/// Wird nur neu gezeichnet, wenn sich etwas geändert hat.
+/// Ab 0.18 stattdessen (ohne Bereich) die Hervorhebung des Fensters, das ein Klick nehmen würde: blauer Rahmen innen,
+/// leichte Tönung und „B × H“. Wird nur neu gezeichnet, wenn sich etwas geändert hat.
 /// </summary>
 public sealed class SelectionOverlay : FrameworkElement {
     private static readonly Brush dimBrush = freeze(new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)));
     private static readonly Brush labelBackground = freeze(new SolidColorBrush(Color.FromArgb(0xD0, 0x20, 0x20, 0x20)));
+    private static readonly Brush windowFrameBrush = freeze(new SolidColorBrush(Color.FromRgb(0x1E, 0x88, 0xE5)));
+    private static readonly Brush windowFillBrush = freeze(new SolidColorBrush(Color.FromArgb(0x30, 0x1E, 0x88, 0xE5)));
     private static readonly Typeface labelFace = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
     private Rect imageArea;
@@ -22,6 +25,8 @@ public sealed class SelectionOverlay : FrameworkElement {
     private PixelRect? selectionPixels;
     private double deviceScale = 1;
     private bool showHandles;
+    private Rect? window;
+    private PixelRect? windowPixels;
 
     public SelectionOverlay() {
         IsHitTestVisible = false;
@@ -43,8 +48,20 @@ public sealed class SelectionOverlay : FrameworkElement {
         InvalidateVisual();
     }
 
+    /// <param name="window">hervorgehobenes Fenster in Ansichts-DIPs (nur ohne Bereich gezeichnet); null = keins</param>
+    /// <param name="windowPixels">das Fenster in Bildpixeln (für die Größenanzeige)</param>
+    public void UpdateWindow(Rect? window, PixelRect? windowPixels) {
+        if(window == this.window && windowPixels == this.windowPixels) return;
+        this.window = window;
+        this.windowPixels = windowPixels;
+        InvalidateVisual();
+    }
+
     protected override void OnRender(DrawingContext dc) {
-        if(!selection.HasValue || !selectionPixels.HasValue) return;
+        if(!selection.HasValue || !selectionPixels.HasValue) {
+            if(window.HasValue && windowPixels.HasValue) drawWindow(dc, window.Value, windowPixels.Value);
+            return;
+        }
         Rect area = selection.Value;
         double px = 1 / deviceScale;
 
@@ -63,6 +80,12 @@ public sealed class SelectionOverlay : FrameworkElement {
 
         if(showHandles) drawHandles(dc, area, px);
         drawSizeLabel(dc, area, selectionPixels.Value, px);
+    }
+
+    private void drawWindow(DrawingContext dc, Rect area, PixelRect pixels) {
+        dc.DrawRectangle(windowFillBrush, null, area);
+        foreach(Rect bar in MonitorFramePlacement.GetBars(new[] { area }, deviceScale)) dc.DrawRectangle(windowFrameBrush, null, bar);
+        drawSizeLabel(dc, area, pixels, 1 / deviceScale);
     }
 
     private void drawDim(DrawingContext dc, Rect rect) {

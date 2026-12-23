@@ -38,6 +38,7 @@ public partial class EditorWindow {
         viewport.MouseLeave += (s, e) => {
             updateMagnifier();
             updateToolPreview();
+            updateWindowTarget();
         };
         viewport.LostMouseCapture += onViewportLostMouseCapture;
         PreviewKeyDown += onPreviewKeyDown;
@@ -199,6 +200,7 @@ public partial class EditorWindow {
         viewport.Cursor = Cursors.ScrollAll;
         updateMagnifier();
         updateToolPreview();
+        updateWindowTarget();
     }
 
     private void endPan() {
@@ -473,6 +475,7 @@ public partial class EditorWindow {
         // bzw. beginnt einen Strich)
         toolPreviewInput = input;
         updateToolPreview();
+        updateWindowTarget();
         if(isPanning) {
             viewport.Cursor = Cursors.ScrollAll;
             return;
