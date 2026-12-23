@@ -1,11 +1,16 @@
-﻿namespace ScreenKeeper.Services;
+﻿using ScreenKeeper.Models;
+
+namespace ScreenKeeper.Services;
 
 /// <summary>
-/// Erkennung von Remotedesktop-Fenstern über die Fensterklasse (UI-frei, testbar).
+/// Erkennung von Remotedesktop- und TeamViewer-Fenstern über die Fensterklasse (UI-frei, testbar).
 /// </summary>
 public static class RemoteSession {
     /// <summary>Fensterklasse des Remotedesktop-Clients (mstsc) – auch im Vollbild.</summary>
     public const string DefaultWindowClasses = "TscShellContainerClass";
+
+    // Sitzungsfenster von TeamViewer: aktuelle Oberfläche (Sciter, nutzen auch andere Programme) und ältere Versionen
+    private static readonly string[] teamViewerClasses = { "sciter-frame", "TV_CClientWindowClass" };
 
     /// <summary>
     /// Klassenliste aus den Einstellungen: durch <c>;</c> oder <c>,</c> getrennt, Leerraum wird entfernt, doppelte und
@@ -24,6 +29,14 @@ public static class RemoteSession {
             if(string.Equals(candidate, className, StringComparison.OrdinalIgnoreCase)) return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Sitzungsfenster von TeamViewer? Gilt nur für das Erkennen von Fenstern im Bild; die Hotkeys richten sich weiter allein
+    /// nach den eingestellten Fensterklassen.
+    /// </summary>
+    public static bool IsTeamViewerWindow(WindowInfo window) {
+        return string.Equals(window.Process, "TeamViewer", StringComparison.OrdinalIgnoreCase) && IsRemoteWindowClass(window.ClassName, teamViewerClasses);
     }
 }
 

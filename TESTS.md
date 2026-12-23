@@ -19,7 +19,7 @@ Erwartet: `0 Warning(s)`, `0 Error(s)` (bzw. `0 Warnung(en)`, `0 Fehler` bei deu
 dotnet test ScreenKeeper.Tests\ScreenKeeper.Tests.csproj
 ```
 
-Erwartet: `Passed!  - Failed: 0, Passed: 607, Skipped: 0, Total: 607` (Stand 0.18.0; 0.17.0: 574). In einer getrennten
+Erwartet: `Passed!  - Failed: 0, Passed: 612, Skipped: 0, Total: 612` (Stand 0.18.1; 0.17.0: 574). In einer getrennten
 Remotedesktop-Sitzung scheitern die drei `RenderServiceTests` `Render_FullImageIsIdentical`,
 `Render_DrawsCapturedCursorAtHotspot` und `Render_CutsRegionExactly` (kein Rendern ohne Bildschirm), ebenso
 `Version0150OcrTests.Storage_SaveNewCapture_WritesCrop_AndUpdateThumbnailRewritesIt` (rendert den Zuschnitt). Die

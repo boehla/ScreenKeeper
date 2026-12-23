@@ -152,9 +152,9 @@ ein blauer Rahmen innen an jedem Monitor, dass der Editor offen ist (nur im Voll
   ziehen zum Verschieben, außerhalb neu aufziehen. Außerhalb des Bereichs ist das Bild abgedunkelt; am Bereich steht
   die Größe in Pixeln.
 - **Ganzes Fenster:** Solange kein Bereich gewählt ist, ist das Fenster unter der Maus blau hervorgehoben; ein **Klick**
-  (ohne Ziehen) nimmt es als Bereich, über dem Desktop den ganzen Monitor. In einem **Remotedesktop-Fenster** erkennt
-  ScreenKeeper die Fenster der Gegenseite im Bild. Das klappt am besten bei ganz sichtbaren Fenstern mit
-  Schließen-Kreuz; ist dort nichts erkannt, gilt der Klick dem ganzen Remotedesktop-Fenster. Passt der Rahmen nicht,
+  (ohne Ziehen) nimmt es als Bereich, über dem Desktop den ganzen Monitor. In einem **Remotedesktop-Fenster**
+  oder einer **TeamViewer-Sitzung** erkennt ScreenKeeper die Fenster der Gegenseite im Bild. Das klappt am besten bei ganz sichtbaren Fenstern mit
+  Schließen-Kreuz; ist dort nichts erkannt, gilt der Klick dem ganzen Sitzungsfenster. Passt der Rahmen nicht,
   einfach wie gewohnt aufziehen.
 - Die **Lupe** erscheint vor der ersten Auswahl, beim Aufziehen und beim Ziehen der Anfasser. Sie zeigt die Pixel
   vergrößert mit Raster und Fadenkreuz, darunter Position, Bereichsgröße und Farbwert des Pixels unter dem Fadenkreuz.

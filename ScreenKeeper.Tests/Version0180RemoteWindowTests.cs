@@ -243,6 +243,77 @@ public class Version0180RemoteWindowTests {
         Assert.Equal(inner, WindowSnapping.FindRegion(document, new PixelPoint(250, 160), image, contents));
     }
 
+    // ---------- TeamViewer (ab 0.18.1) ----------
+
+    private static readonly PixelRect picture = new PixelRect(110, 90, 780, 520);
+
+    /// <summary>TeamViewer-Fenster über dem ganzen Bild: Werkzeugleiste, dunkler Rand, mittig das Bild der Gegenseite.</summary>
+    private static Canvas createTeamViewer(PixelRect remotePicture, PixelRect dialog) {
+        Canvas canvas = new Canvas(25);
+        canvas.Fill(new PixelRect(0, 0, width, 40), 240);
+        canvas.Fill(remotePicture, 110);
+        canvas.Window(new PixelRect(remotePicture.X, remotePicture.Y, remotePicture.Width, remotePicture.Height - 48), border: false);
+        canvas.Window(dialog);
+        canvas.Fill(new PixelRect(remotePicture.X, remotePicture.Bottom - 48, remotePicture.Width, 48), 200);
+        // Griff der Seitenleiste am Fensterrand
+        canvas.Fill(new PixelRect(width - 12, 300, 12, 40), 200);
+        return canvas;
+    }
+
+    private static CaptureDocument createTeamViewerDocument(string process, string className) {
+        CaptureDocument document = createDocument(className);
+        document.Windows[0] = new WindowInfo { Title = "PC - TeamViewer", Process = process, ClassName = className, Bounds = image, Z = 1 };
+        return document;
+    }
+
+    [Theory]
+    [InlineData("sciter-frame")]
+    [InlineData("TV_CClientWindowClass")]
+    public void TeamViewer_FindsWindowsInsideThePicture(string className) {
+        PixelRect dialog = new PixelRect(250, 200, 420, 260);
+        CaptureDocument document = createTeamViewerDocument("TeamViewer", className);
+        Assert.True(RemoteWindowScanner.IsNeeded(document, remoteClasses));
+        RemoteWindowContent content = Assert.Single(RemoteWindowScanner.Scan(createTeamViewer(picture, dialog).ToBitmap(), document, remoteClasses));
+        Assert.Equal(2, content.Regions.Count);
+        assertNear(dialog, content.Regions[0]);
+        // maximiert: das Bild ohne Rand, Werkzeugleiste und Taskleiste der Gegenseite
+        assertNear(new PixelRect(picture.X, picture.Y, picture.Width, picture.Height - 48), content.Regions[1]);
+    }
+
+    [Fact]
+    public void TeamViewer_OnlyItsOwnWindows_AndHotkeysUnchanged() {
+        // dieselbe Fensterklasse nutzen auch andere Programme
+        Assert.False(RemoteWindowScanner.IsNeeded(createTeamViewerDocument("andereApp", "sciter-frame"), remoteClasses));
+        Assert.False(RemoteWindowScanner.IsNeeded(createTeamViewerDocument("TeamViewer", "MainWindowFull"), remoteClasses));
+        // das Abfangen der Hotkeys richtet sich nur nach den eingestellten Klassen
+        Assert.False(RemoteSession.IsRemoteWindowClass("sciter-frame", remoteClasses));
+    }
+
+    [Fact]
+    public void TeamViewer_FindPicture_IgnoresMarginAndToolbar() {
+        PixelRect dialog = new PixelRect(250, 200, 420, 260);
+        Assert.Equal(picture, RemoteWindowScanner.FindPicture(createTeamViewer(picture, dialog).Pixels, width, height, Array.Empty<PixelRect>()));
+        // lokale Taskleiste über dem unteren Rand
+        Canvas covered = createTeamViewer(picture, dialog);
+        PixelRect taskbar = new PixelRect(0, height - 48, width, 48);
+        covered.Fill(taskbar, 220);
+        Assert.Equal(picture, RemoteWindowScanner.FindPicture(covered.Pixels, width, height, new[] { taskbar }));
+        // Rand nur oben und unten
+        PixelRect wide = new PixelRect(0, 90, width, 520);
+        Assert.Equal(wide, RemoteWindowScanner.FindPicture(createTeamViewer(wide, dialog).Pixels, width, height, Array.Empty<PixelRect>()));
+    }
+
+    [Fact]
+    public void TeamViewer_FindPicture_WithoutClearMargin_IsTheWholeWindow() {
+        Canvas full = new Canvas(110);
+        full.Window(new PixelRect(200, 150, 500, 350));
+        Assert.Equal(image, RemoteWindowScanner.FindPicture(full.Pixels, width, height, Array.Empty<PixelRect>()));
+        // nicht mittig: kein Rand um ein Bild
+        Canvas shifted = new Canvas(25);
+        shifted.Fill(new PixelRect(300, 0, 700, height), 110);
+        Assert.Equal(image, RemoteWindowScanner.FindPicture(shifted.Pixels, width, height, Array.Empty<PixelRect>()));
+    }
+
     [Fact]
     public void ClientBounds_RoundTrip_AndOmittedWhenUnknown() {
         CaptureDocument document = createDocument(RemoteSession.DefaultWindowClasses);

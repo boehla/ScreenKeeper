@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.1
+
+- **Einrasten auch in TeamViewer-Sitzungen (experimentell):** Wie bei Remotedesktop werden die Fenster der Gegenseite im
+  Bild erkannt und lassen sich anklicken. Werkzeugleiste und dunkler Rand von TeamViewer zählen dabei nicht mit, ein
+  maximiertes Fenster endet an der Taskleiste der Gegenseite. Am besten klappt es bei Originalgröße (nicht skaliert). Am
+  Abfangen der Hotkeys ändert sich bei TeamViewer nichts.
+
 ## 0.18.0
 
 - **Einrasten auf Fenster:** Beim Werkzeug „Bereich“ wird das Fenster unter der Maus hervorgehoben (blauer Rahmen, leichte
